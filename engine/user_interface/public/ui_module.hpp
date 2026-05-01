@@ -18,6 +18,8 @@ public:
 
     UIInputContext uiInputContext;
 
+    void SubmitDrawInfo(std::vector<QuadDrawInfo>& out);
+
 private:
     ModuleTickOrder Init([[maybe_unused]] Engine& engine) final;
 

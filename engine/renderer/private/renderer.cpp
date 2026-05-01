@@ -44,15 +44,15 @@
 #include "resources/buffer.hpp"
 #include "resources/sampler.hpp"
 #include "single_time_commands.hpp"
-#include "viewport.hpp"
+#include "ui_module.hpp"
 #include "vulkan_context.hpp"
 #include "vulkan_helper.hpp"
 #include <passes/volumetric_pass.hpp>
 
-Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std::shared_ptr<GraphicsContext>& context, ECSModule& ecs)
+Renderer::Renderer(ApplicationModule& application, UIModule& ui, const std::shared_ptr<GraphicsContext>& context, ECSModule& ecs)
     : _context(context)
     , _application(application)
-    , _viewport(viewport)
+    , _ui(ui)
     , _ecs(ecs)
     , _settings("game/config/settings.json")
 {
@@ -608,7 +608,7 @@ void Renderer::Render(float deltaTime)
     // Needs to happen after fence.
     // TODO: Needs to have a better spot than here.
     _bloomSettings->Update(_currentFrame);
-    _viewport.SubmitDrawInfo(_uiPass->GetDrawList());
+    _ui.SubmitDrawInfo(_uiPass->GetDrawList());
 
     bb::u32 imageIndex {};
     {

@@ -29,3 +29,10 @@ void UIModule::Tick(Engine& engine)
     _viewport->Update(inputManagers, uiInputContext);
     uiInputContext._hasInputBeenConsumed = false;
 }
+
+void UIModule::SubmitDrawInfo(std::vector<QuadDrawInfo>& out)
+{
+    // UIFrameInfo info {};
+    // context.draw(out, info);
+    _viewport->SubmitDrawInfo(out);
+}

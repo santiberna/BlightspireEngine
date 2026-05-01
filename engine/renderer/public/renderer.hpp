@@ -48,7 +48,7 @@ class Viewport;
 class Renderer
 {
 public:
-    Renderer(ApplicationModule& applicationModule, Viewport& viewport, const std::shared_ptr<GraphicsContext>& context, ECSModule& ecs);
+    Renderer(ApplicationModule& applicationModule, UIModule& ui, const std::shared_ptr<GraphicsContext>& context, ECSModule& ecs);
     ~Renderer();
 
     NON_COPYABLE(Renderer);
@@ -84,7 +84,7 @@ private:
 
     // TODO: Unavoidable currently, this needs to become a module
     ApplicationModule& _application;
-    Viewport& _viewport;
+    UIModule& _ui;
     ECSModule& _ecs;
 
     DataStore<Settings> _settings;

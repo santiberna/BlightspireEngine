@@ -1,4 +1,3 @@
-#pragma once
 #include "new_api.hpp"
 
 namespace
@@ -19,22 +18,21 @@ bb::UITransform applyTransform(const bb::UITransform& parent, const bb::UITransf
     bb::UITransform out {};
     out.size = parent.size * local.size;
     out.pivot = local.pivot;
-    out.position = 0.5f * ((2.0f * parent.position - parent.pivot * parent.size) + (2.0f * local.position - local.pivot * local.size) * parent.size);
-
+    out.position = parent.position - parent.pivot * parent.size + local.position * parent.size;
     return out;
 }
 
 void recursiveDrawNode(
-    std::vector<QuadDrawInfo>& out,
+    std::vector<bb::UINodeDraw>& out,
     const bb::UITransform& parent,
     const bb::UIFrameInfo& info,
     bb::UINode& node)
 {
-    auto flags = node.getFlags();
+    auto flags = node.flags;
 
     if (flags.has(bb::UINodeFlags::ACTIVE))
     {
-        auto world = applyTransform(parent, node.getTransform());
+        auto world = applyTransform(parent, node.transform);
         node.emitDrawInfo(out, world, info);
 
         for (auto it = node.childrenBegin(); it != node.childrenEnd(); ++it)
@@ -66,10 +64,8 @@ bool bb::UIContext::handleInput(const bb::UIInput& input)
 {
 }
 
-std::vector<QuadDrawInfo> bb::UIContext::draw(const UIFrameInfo& info) const
+void bb::UIContext::draw(std::vector<UINodeDraw>& out, const UIFrameInfo& info) const
 {
-    std::vector<QuadDrawInfo> out {};
-
     // Reserve some space upfront, could be configurable in future
     out.reserve(32);
 
@@ -89,8 +85,6 @@ std::vector<QuadDrawInfo> bb::UIContext::draw(const UIFrameInfo& info) const
             recursiveDrawNode(out, {}, info, *entry.node);
         }
     }
-
-    return out;
 }
 
 void bb::UINode::setParent(bb::UINode* new_parent)
@@ -138,6 +132,9 @@ void bb::UIContext::pushMenu(UINode& root)
     MenuEntry entry {};
     entry.node = &root;
 
+    m_impl->flags = {};
+    root.processInput(*this, root.transform, std::monostate());
+
     if (m_impl->flags.has(UIContextFlags::GENERATE_AUTO_NAVIGATION))
     {
         // Generate auto navigation graph
@@ -145,6 +142,11 @@ void bb::UIContext::pushMenu(UINode& root)
 
     m_impl->menu_stack.push_back(std::move(entry));
     m_impl->selected_elem = &root;
+}
+
+void bb::UIContext::clearMenuStack()
+{
+    m_impl->menu_stack.clear();
 }
 
 bb::Flags<bb::UIContextFlags>& bb::UIContext::getFlags()

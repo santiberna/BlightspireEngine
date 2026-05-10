@@ -15,67 +15,15 @@
 #include "spdlog/spdlog.h"
 #include "ui/core.hpp"
 #include "ui/resources.hpp"
-#include "ui/widgets/button.hpp"
+#include "ui/widgets.hpp"
 
 using namespace bb;
 static bb::UIContext context {};
 
-struct TestElement : public bb::UIMenu
-{
-    ResourceHandle<GPUImage> texture {};
-
-    TestElement()
-        : bb::UIMenu()
-    {
-        flags.set(UINodeFlags::INTERACTABLE);
-    }
-
-    // Return whether input has been consumed or not.
-    bool processInput(
-        UIContext& context,
-        const UITransform& canvas_transform,
-        const UIInput& input) override
-    {
-        if (const auto* cursor = std::get_if<UICursorInput>(&input))
-        {
-            if (cursor->input == UIInputType::HELD)
-                transform.position = cursor->cursor_location;
-
-            return true;
-        }
-        else if (const auto* navigation = std::get_if<UINavigationInput>(&input))
-        {
-            return false;
-        }
-        return false;
-    }
-
-    // Not const to allow animations and interpolations.
-    void emitDrawInfo(
-        std::vector<UINodeDraw>& out,
-        const UITransform& canvas_transform,
-        const UIFrameInfo& info) override
-    {
-        UINodeDraw draw {};
-        draw.texture_index = texture.getIndex();
-        draw.canvas_transform = canvas_transform;
-
-        out.push_back(draw);
-    }
-
-    bb::UIMenuSetup setup() override
-    {
-        bb::UIMenuSetup setup {};
-        setup.flags = { UIConfigFlags::GENERATE_AUTO_NAVIGATION, UIConfigFlags::POP_ON_BACK_INPUT, UIConfigFlags::NO_RENDER_PREVIOUS };
-        setup.selected_element = this;
-
-        return setup;
-    }
-};
-
-TestElement element {};
 UIMenu test_menu {};
 bb::UIButton button {};
+bb::UISprite image {};
+bb::UISprite image2 {};
 
 /////////////////////////////////////////////////
 
@@ -86,18 +34,7 @@ ModuleTickOrder UIModule::Init(Engine& engine)
     Viewport::SetScaleMultiplier(Viewport::CalculateScaleMultiplierFromVerticalResolution(extend.y));
     _graphicsContext = engine.GetModule<RendererModule>().GetGraphicsContext();
 
-    auto& images = engine.GetModule<RendererModule>().GetGraphicsContext()->Resources()->GetImageResourceManager();
-
-    bb::Image2D image = bb::Image2D::fromFile("assets/test_ui.png").value();
-    auto handle = images.Create(image, bb::TextureFlags::COMMON_FLAGS, "TestUI");
-
-    element.texture = handle;
-    element.transform.size = { 0.5f, 0.5f };
-
-    context.pushMenu(element);
-    engine.GetModule<RendererModule>().GetGraphicsContext()->UpdateBindlessSet();
-
-    UIResources resources = UIResources::Load(*engine.GetModule<RendererModule>().GetGraphicsContext());
+    UIResources resources = UIResources::Load(*_graphicsContext);
 
     button.style.normal = resources.button_style.normalImage;
     button.style.hovered = resources.button_style.hoveredImage;
@@ -106,7 +43,15 @@ ModuleTickOrder UIModule::Init(Engine& engine)
     test_menu.transform.size = { 0.15f, 0.1f };
     button.on_press = Callback([]()
         { spdlog::info("Hello World!"); });
-    button.setParent(&test_menu);
+
+    image2.image = resources.full_black_bg;
+    image.image = resources.menu_title;
+    image.ratio = { 2.0f, 1.0f };
+
+    // button.setParent(&test_menu);
+    image2.setParent(&test_menu);
+    image.setParent(&image2);
+
     context.pushMenu(test_menu);
 
     return ModuleTickOrder::ePostTick;

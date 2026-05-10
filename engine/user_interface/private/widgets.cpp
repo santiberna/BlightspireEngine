@@ -1,4 +1,4 @@
-#include "ui/widgets/button.hpp"
+#include "ui/widgets.hpp"
 
 bb::UIButton::UIButton()
 {
@@ -75,4 +75,42 @@ void bb::UIButton::emitDrawInfo(
     }
 
     out.emplace_back(std::move(draw));
+}
+
+bb::UISprite::UISprite()
+{
+    flags.set(UINodeFlags::ACTIVE);
+}
+
+void bb::UISprite::emitDrawInfo(
+    std::vector<UINodeDraw>& out,
+    const UITransform& canvas_transform,
+    const UIFrameInfo& info)
+{
+    UINodeDraw draw {};
+    draw.canvas_transform = canvas_transform;
+    draw.color = colour;
+    draw.red_as_alpha = false;
+    draw.texture_index = image.getIndex();
+
+    if (ratio.has_value())
+    {
+        float original_aspect = (ratio->x / ratio->y) / (info.screen_size.x / info.screen_size.y);
+
+        float scaled_height = canvas_transform.size.x / original_aspect;
+        float scaled_width = canvas_transform.size.y * original_aspect;
+
+        if (scaled_width <= canvas_transform.size.x)
+        {
+            draw.canvas_transform.size.x = scaled_width;
+            draw.canvas_transform.size.y = canvas_transform.size.y;
+        }
+        else
+        {
+            draw.canvas_transform.size.x = canvas_transform.size.x;
+            draw.canvas_transform.size.y = scaled_height;
+        }
+    }
+
+    out.push_back(std::move(draw));
 }

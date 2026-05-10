@@ -51,6 +51,18 @@ struct Flags
         return *this;
     }
 
+    Flags& unset(E flag)
+    {
+        value &= ~static_cast<Storage>(flag);
+        return *this;
+    }
+
+    Flags& toggle(E flag)
+    {
+        value ^= static_cast<Storage>(flag);
+        return *this;
+    }
+
 private:
     Flags(Storage value)
         : value(value)

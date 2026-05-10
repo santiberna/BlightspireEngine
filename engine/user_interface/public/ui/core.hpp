@@ -17,6 +17,10 @@ namespace bb
 struct UINode;
 struct UIContext;
 
+// TODO: improvements
+// - UINodeDraw only requires a rect to draw, not the full transform with pivot
+// - Transform hierarchy should also support a color that propagates down the hierarchy when rendering
+
 struct UITransform
 {
     glm::vec2 position { 0.0f, 0.0f };
@@ -37,10 +41,9 @@ struct UINodeDraw
 enum class UIInputType : u8
 {
     NONE,
-    DOWN,
-    UP,
     PRESS,
-    RELEASE
+    RELEASE,
+    HELD,
 };
 
 struct UICursorInput
@@ -56,12 +59,13 @@ struct UINavigationInput
     bool back {};
 };
 
-using UIInput = std::variant<std::monostate, UICursorInput, UINavigationInput>;
+using UIInput = std::variant<UICursorInput, UINavigationInput>;
 
 enum class UINodeFlags : u8
 {
     ACTIVE = 1 << 0, // Inactive nodes will NOT call drawing on their children (except for layout draws)
-    INTERACTABLE = 1 << 1, // processInput will not be called on non-interactables OR inactive nodes
+    INTERACTABLE = 1 << 1, // Will skip cursor or directional input if set
+    GENERATE_NAVIGATION = 1 << 2, // Will generate navigation for this element when menu is added
 };
 
 struct UIFrameInfo
@@ -72,7 +76,6 @@ struct UIFrameInfo
 
 struct UINode
 {
-public:
     // Return whether input has been consumed or not.
     virtual bool processInput(
         [[maybe_unused]] UIContext& context,
@@ -90,6 +93,7 @@ public:
 
     // Can be null to remove parent, but prefer setting inactive flag for turning on/off
     void setParent(UINode* parent);
+    [[nodiscard]] UINode* getParent() const { return parent; };
 
     [[nodiscard]] auto childrenBegin() { return child_nodes.begin(); }
     [[nodiscard]] auto childrenEnd() { return child_nodes.end(); }
@@ -102,30 +106,40 @@ private:
     UINode* parent;
 };
 
-enum class UIContextFlags : u8
+enum class UIConfigFlags : u8
 {
-    // Otherwise, renders entire menu stack from bottom to top
-    ONLY_RENDER_TOP = 1 << 0,
+    // Stops previous menus in the stack from rendering
+    NO_RENDER_PREVIOUS = 1 << 0,
 
-    // Generate navigation graph when a menu is pushed
+    // Generate navigation graph when the menu is pushed
     GENERATE_AUTO_NAVIGATION = 1 << 1,
 
-    // Enables auto-navigation if the selected node does not consume its directional input
-    ENABLE_AUTO_NAVIGATION = 1 << 2,
-
     // When input is not consumed, a back action will implicitly pop the menu stack
-    ENABLE_BACK_INPUT_MENU_POP = 1 << 3,
+    POP_ON_BACK_INPUT = 1 << 3,
+};
+
+struct UIMenuSetup
+{
+    Flags<UIConfigFlags> flags {};
+    UINode* selected_element {};
+};
+
+struct UIMenu : public UINode
+{
+    virtual UIMenuSetup setup()
+    {
+        return {};
+    }
 };
 
 struct UIContext
 {
-public:
     struct Impl;
 
     UIContext();
     ~UIContext();
 
-    // In case of cursor input, it only interacts with topmost node
+    // In case of cursor input, it only interacts with topmost menu
     // In case of directional input, it directly calls the currently selected node
     // Cursor input is processed depth-first (the UI system is currently not suited for overlapping input areas)
     // Returns whether the input was consumed
@@ -141,16 +155,13 @@ public:
     void popMenu();
 
     // Pushes the node as a new menu. It will also be implicitly selected for navigation input.
-    void pushMenu(UINode& root);
+    void pushMenu(UIMenu& root);
 
     // Clears all menus in the stack. Selected element will be false
     void clearMenuStack();
 
     // Explicitly set the next selected node
     void setSelectedNode(UINode* node);
-
-    [[nodiscard]] Flags<UIContextFlags>& getFlags();
-    [[nodiscard]] const Flags<UIContextFlags>& getFlags() const;
 
 private:
     std::unique_ptr<Impl> m_impl;

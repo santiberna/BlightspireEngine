@@ -608,7 +608,10 @@ void Renderer::Render(float deltaTime)
     // Needs to happen after fence.
     // TODO: Needs to have a better spot than here.
     _bloomSettings->Update(_currentFrame);
-    _ui.SubmitDrawInfo(_uiPass->GetDrawList());
+    _ui.SubmitDrawInfo(
+        _uiPass->GetDrawList(),
+        _swapChain->GetImageSize(),
+        { deltaTime });
 
     bb::u32 imageIndex {};
     {

@@ -18,7 +18,7 @@ public:
 
     UIInputContext uiInputContext;
 
-    void SubmitDrawInfo(std::vector<QuadDrawInfo>& out);
+    void SubmitDrawInfo(std::vector<QuadDrawInfo>& out, const glm::vec2& screen_size, bb::MillisecondsF32 dt);
 
 private:
     ModuleTickOrder Init([[maybe_unused]] Engine& engine) final;

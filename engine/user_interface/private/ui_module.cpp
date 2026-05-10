@@ -9,16 +9,26 @@
 /////////////////////////////////////////
 #include "graphics_context.hpp"
 #include "graphics_resources.hpp"
-#include "new_api.hpp"
 #include "resource_management/image_resource_manager.hpp"
 #include "resources/texture.hpp"
+
+#include "spdlog/spdlog.h"
+#include "ui/core.hpp"
+#include "ui/resources.hpp"
+#include "ui/widgets/button.hpp"
 
 using namespace bb;
 static bb::UIContext context {};
 
-struct TestElement : public bb::UINode
+struct TestElement : public bb::UIMenu
 {
     ResourceHandle<GPUImage> texture {};
+
+    TestElement()
+        : bb::UIMenu()
+    {
+        flags.set(UINodeFlags::INTERACTABLE);
+    }
 
     // Return whether input has been consumed or not.
     bool processInput(
@@ -26,11 +36,22 @@ struct TestElement : public bb::UINode
         const UITransform& canvas_transform,
         const UIInput& input) override
     {
+        if (const auto* cursor = std::get_if<UICursorInput>(&input))
+        {
+            if (cursor->input == UIInputType::HELD)
+                transform.position = cursor->cursor_location;
+
+            return true;
+        }
+        else if (const auto* navigation = std::get_if<UINavigationInput>(&input))
+        {
+            return false;
+        }
         return false;
     }
 
     // Not const to allow animations and interpolations.
-    virtual void emitDrawInfo(
+    void emitDrawInfo(
         std::vector<UINodeDraw>& out,
         const UITransform& canvas_transform,
         const UIFrameInfo& info) override
@@ -41,11 +62,20 @@ struct TestElement : public bb::UINode
 
         out.push_back(draw);
     }
+
+    bb::UIMenuSetup setup() override
+    {
+        bb::UIMenuSetup setup {};
+        setup.flags = { UIConfigFlags::GENERATE_AUTO_NAVIGATION, UIConfigFlags::POP_ON_BACK_INPUT, UIConfigFlags::NO_RENDER_PREVIOUS };
+        setup.selected_element = this;
+
+        return setup;
+    }
 };
 
 TestElement element {};
-TestElement element2 {};
-TestElement element3 {};
+UIMenu test_menu {};
+bb::UIButton button {};
 
 /////////////////////////////////////////////////
 
@@ -63,49 +93,63 @@ ModuleTickOrder UIModule::Init(Engine& engine)
 
     element.texture = handle;
     element.transform.size = { 0.5f, 0.5f };
-    element.transform.pivot = { -1, -1 };
-
-    element2.texture = handle;
-    element2.transform.size = { 0.5, 0.5 };
-    element2.transform.position = { -1, -1 };
-    element2.transform.pivot = { 1, 1 };
-
-    element3.texture = handle;
-    element3.transform.size = { 0.5, 0.5 };
-    element3.transform.position = { -1, -1 };
-    element3.transform.pivot = { 1, 1 };
-
-    element2.setParent(&element);
-    element3.setParent(&element2);
 
     context.pushMenu(element);
     engine.GetModule<RendererModule>().GetGraphicsContext()->UpdateBindlessSet();
+
+    UIResources resources = UIResources::Load(*engine.GetModule<RendererModule>().GetGraphicsContext());
+
+    button.style.normal = resources.button_style.normalImage;
+    button.style.hovered = resources.button_style.hoveredImage;
+    button.style.pressed = resources.button_style.pressedImage;
+
+    test_menu.transform.size = { 0.15f, 0.1f };
+    button.on_press = Callback([]()
+        { spdlog::info("Hello World!"); });
+    button.setParent(&test_menu);
+    context.pushMenu(test_menu);
 
     return ModuleTickOrder::ePostTick;
 }
 
 void UIModule::Tick(Engine& engine)
 {
-    uiInputContext._gamepadHasFocus = engine.GetModule<ApplicationModule>().GetInputDeviceManager().IsGamepadAvailable();
-    uiInputContext.deltatime = engine.GetModule<TimeModule>().GetRealDeltatime();
+    auto& input = engine.GetModule<ApplicationModule>();
 
-    InputManagers inputManagers {
-        .inputDeviceManager = engine.GetModule<ApplicationModule>().GetInputDeviceManager(),
-        .actionManager = engine.GetModule<ApplicationModule>().GetActionManager()
-    };
+    i32 x {};
+    i32 y {};
+    input.GetInputDeviceManager().GetMousePosition(x, y);
 
-    _viewport->Update(inputManagers, uiInputContext);
-    uiInputContext._hasInputBeenConsumed = false;
+    glm::vec2 float_pos = { x, y };
+    glm::vec2 screen_size = input.DisplaySize();
+
+    UICursorInput cursor {};
+    cursor.cursor_location = (float_pos / screen_size) * 2.0f - 1.0f;
+
+    if (input.GetInputDeviceManager().IsMouseButtonPressed(MouseButton::eBUTTON_LEFT))
+    {
+        cursor.input = UIInputType::PRESS;
+    }
+    else if (input.GetInputDeviceManager().IsMouseButtonReleased(MouseButton::eBUTTON_LEFT))
+    {
+        cursor.input = UIInputType::RELEASE;
+    }
+    else if (input.GetInputDeviceManager().IsMouseButtonHeld(MouseButton::eBUTTON_LEFT))
+    {
+        cursor.input = UIInputType::HELD;
+    }
+
+    context.handleInput(cursor);
+
+    // _viewport->Update(inputManagers, uiInputContext);
+    // uiInputContext._hasInputBeenConsumed = false;
 }
 
-void UIModule::SubmitDrawInfo(std::vector<QuadDrawInfo>& out)
+void UIModule::SubmitDrawInfo(std::vector<QuadDrawInfo>& out, const glm::vec2& screen_size, bb::MillisecondsF32 dt)
 {
-    // Hardcoded screen size and ratio
-    constexpr float WIDTH = 1920.0f;
-    constexpr float HEIGHT = 1080.0f;
-
     UIFrameInfo info {};
-    info.screen_size = { WIDTH, HEIGHT };
+    info.screen_size = screen_size;
+    info.dt = dt;
 
     std::vector<UINodeDraw> draws {};
     context.draw(draws, info);
@@ -121,8 +165,8 @@ void UIModule::SubmitDrawInfo(std::vector<QuadDrawInfo>& out)
         info.uvMax = draw.uv_max;
 
         glm::vec2 top_left = draw.canvas_transform.position - draw.canvas_transform.size * (draw.canvas_transform.pivot + 1.0f);
-        glm::vec2 translation = top_left * 0.5f * glm::vec2(WIDTH, HEIGHT) + 0.5f * glm::vec2(WIDTH, HEIGHT);
-        glm::vec2 size = draw.canvas_transform.size * glm::vec2(WIDTH, HEIGHT);
+        glm::vec2 translation = top_left * 0.5f * screen_size + 0.5f * screen_size;
+        glm::vec2 size = draw.canvas_transform.size * screen_size;
 
         glm::mat4 matrix {};
         matrix[0][0] = size.x;

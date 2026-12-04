@@ -1,9 +1,11 @@
 import common.scene;
-import particle;
+import particles.particle;
 
-[vk_binding(0, 0)]
-ConstantBuffer<Camera> cameraUBO;
+[vk::binding(0, 0)]
+ConstantBuffer<Camera> cameraUBO; // TODO: Rename after we fully move to slang
 
+// Reduce bandwidth by creating the quad directly on the GPU
+// Need to profile if creating quads is worth the tradeoff.
 static const float2 quadOffsets[6] = {
     float2(-0.5f, -0.5f),
     float2( 0.5f, -0.5f),
@@ -19,17 +21,21 @@ struct VS_OUT {
 };
 
 [shader("vertex")]
-VS_OUT vert_main(uint vertexId : SV_VertexId)
+VS_OUT main_vert(uint vertexId : SV_VertexId)
 {
     VS_OUT out;
 
     float2 offset = quadOffsets[vertexId];
 
-    float3 cameraUp = float3(cameraUBO.view[0][1], cameraUBO.view[1][1], cameraUBO.view[2][1]);
-    float3 cameraRight = float3(cameraUBO.view[0][0], cameraUBO.view[1][0], cameraUBO.view[2][0]);
-    
+    float3 cameraRight = float3(cameraUBO.view[0][0], cameraUBO.view[0][1], cameraUBO.view[0][2]);
+    float3 cameraUp = float3(cameraUBO.view[1][0], cameraUBO.view[1][1], cameraUBO.view[1][2]);
+    float3 cameraBack = float3(cameraUBO.view[2][0], cameraUBO.view[2][1], cameraUBO.view[2][2]);
+
+    float3 particlePosition = 
+        cameraUBO.cameraPosition - (cameraBack * 15.0f);
+
     float3 worldVertexPosition = 
-        float3(0.f) + 
+        particlePosition +  
         (cameraRight * offset.x) +
         (cameraUp * offset.y);
 
@@ -39,8 +45,8 @@ VS_OUT vert_main(uint vertexId : SV_VertexId)
     return out;
 }
 
-[shader("pixel")]
-void frag_main()
+[shader("fragment")]
+float4 main_frag()
 {
-    
+    return float4(float3(1.0f), 1.0f);
 }

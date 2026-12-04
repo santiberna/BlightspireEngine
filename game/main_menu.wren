@@ -59,6 +59,7 @@ class Main {
         var camTrans = __camera.GetTransformComponent()
         camTrans.translation = Vec3.new(5.3, -0.3, 29.1)
         camTrans.rotation = Quat.new(0.990,0.079,0.115,-0.009)
+        // [ 0, 0.7071068, 0, 0.7071068 ]
 
         __directionalLight = engine.GetECS().NewEntity()
         __directionalLight.AddNameComponent().name = "Directional Light"

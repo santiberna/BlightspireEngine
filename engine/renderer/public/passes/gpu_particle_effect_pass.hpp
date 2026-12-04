@@ -23,6 +23,7 @@ private:
     void BuildInitCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene);
     void BuildUpdateCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene);
     void BuildSpawnCommands(vk::CommandBuffer commandBuffer);
+    void BuildDrawCommands(vk::CommandBuffer commandBuffer, bb::u32 currentFrame, const RenderSceneDescription& scene);
 
     void SyncComputeWriteToReadCommand(vk::CommandBuffer commandBuffer);
 
@@ -62,11 +63,9 @@ private:
     // -RWStructuredBuffer<Atomic<uint32_t>[2]
     vk::DescriptorSetLayout _setLayout = {};
     vk::DescriptorSetLayout _indirectArgSetLayout = {};
-    vk::DescriptorSetLayout _drawSetLayout = {};
 
     vk::DescriptorSet _descriptorSet;
     vk::DescriptorSet _indirectArgDescriptorSet = {};
-    vk::DescriptorSet _drawDescriptorSet = {};
 
     struct ParticleBuffer
     {

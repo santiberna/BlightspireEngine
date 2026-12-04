@@ -130,7 +130,7 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
     _buildMainHzbPass = std::make_unique<BuildHzbPass>(_context, _gpuScene->MainCameraBatch(), _gpuScene->GetHZBDescriptorSetLayout());
     _buildShadowHzbPass = std::make_unique<BuildHzbPass>(_context, _gpuScene->ShadowCameraBatch(), _gpuScene->GetHZBDescriptorSetLayout());
     _geometryPass = std::make_unique<GeometryPass>(_context, *_gBuffers, _gpuScene->MainCameraBatch());
-    _gpuParticleEffectPass = std::make_unique<GPUParticleEffectPass>(_context);
+    _gpuParticleEffectPass = std::make_unique<GPUParticleEffectPass>(_context, *_gBuffers);
     _shadowPass = std::make_unique<ShadowPass>(_context, *_gpuScene, _gpuScene->ShadowCameraBatch());
     _skydomePass = std::make_unique<SkydomePass>(_context, uvSphere, _hdrTarget, _bloomTarget, _environmentMap, *_gBuffers, *_bloomSettings);
     _volumetricPass = std::make_unique<VolumetricPass>(_context, _hdrTarget, _bloomTarget, _volumetricTarget, *_gBuffers, *_bloomSettings, _ecs);
@@ -222,8 +222,9 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
     gpuParticlePass.SetName("GPU particle effect pass")
         .SetDebugLabelColor(GetColor(ColorType::Crimson))
         .AddInput(_gBuffers->Depth(), FrameGraphResourceType::eTexture)
-        .AddInput(_gBuffers->Attachments()[1], FrameGraphResourceType::eTexture)
-        .AddOutput(_gBuffers->Attachments()[0], FrameGraphResourceType::eTexture);
+        .AddInput(_gBuffers->Attachments()[GBuffers::NORMAL_ATTACHMENT], FrameGraphResourceType::eTexture)
+        .AddOutput(_gBuffers->Attachments()[GBuffers::AMR_ATTACHMENT], FrameGraphResourceType::eAttachment)
+        .AddOutput(_gBuffers->Depth(), FrameGraphResourceType::eAttachment);
 
     FrameGraphNodeCreation shadowPrepass { *_shadowPass };
     shadowPrepass.SetName("Shadow prepass")

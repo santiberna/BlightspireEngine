@@ -45,10 +45,10 @@ GPUParticleEffectPass::~GPUParticleEffectPass()
     device.destroy(_spawnPipelineLayout);
     device.destroy(_spawnPipeline);
     device.destroy(_drawPipelineLayout);
+    device.destroy(_drawPipeline);
 
     device.destroy(_setLayout);
     device.destroy(_indirectArgSetLayout);
-    device.destroy(_drawSetLayout);
 }
 
 void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::u32 frame, const RenderSceneDescription& scene)
@@ -62,8 +62,11 @@ void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::
     _bufferIndex = ++_bufferIndex % PARTICLE_BUFFER_COUNT;
 
     BuildInitCommands(commandBuffer, scene);
+    SyncComputeWriteToReadCommand(commandBuffer);
     BuildUpdateCommands(commandBuffer, scene);
+    SyncComputeWriteToReadCommand(commandBuffer);
     BuildSpawnCommands(commandBuffer);
+    BuildDrawCommands(commandBuffer, frame, scene);
 }
 
 void GPUParticleEffectPass::BuildInitCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene)
@@ -83,8 +86,6 @@ void GPUParticleEffectPass::BuildInitCommands(vk::CommandBuffer commandBuffer, c
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _initPipelineLayout, 0, {_descriptorSet, _indirectArgDescriptorSet}, {});
 
     commandBuffer.dispatch(1, 1, 1);
-
-    SyncComputeWriteToReadCommand(commandBuffer);
 
     util::EndLabel(commandBuffer);
 }
@@ -112,8 +113,6 @@ void GPUParticleEffectPass::BuildUpdateCommands(vk::CommandBuffer commandBuffer,
     commandBuffer.dispatchIndirect(resources->GetBufferResourceManager().Access(_indirectDispatchBuffer)->buffer, 0);
     //commandBuffer.dispatch(1, 1, 1);
 
-    SyncComputeWriteToReadCommand(commandBuffer);
-
     util::EndLabel(commandBuffer);
 }
 
@@ -134,6 +133,55 @@ void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer)
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 0, _descriptorSet, {});
 
     commandBuffer.dispatch(1, 1, 1);
+
+    util::EndLabel(commandBuffer);
+}
+
+void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, bb::u32 currentFrame, const RenderSceneDescription& scene)
+{
+    auto vkContext = _context->GetVulkanContext();
+    auto resources = _context->Resources();
+
+    vk::RenderingAttachmentInfoKHR colorAttachmentInfo{};
+    colorAttachmentInfo.imageView = resources->GetImageResourceManager().Access(_gBuffers.Attachments()[GBuffers::AMR_ATTACHMENT])->view;
+    colorAttachmentInfo.imageLayout = vk::ImageLayout::eAttachmentOptimalKHR;
+    colorAttachmentInfo.loadOp = vk::AttachmentLoadOp::eLoad;
+    colorAttachmentInfo.storeOp = vk::AttachmentStoreOp::eStore;
+
+    vk::RenderingAttachmentInfoKHR depthAttachmentInfo{};
+    depthAttachmentInfo.imageView = resources->GetImageResourceManager().Access(_gBuffers.Depth())->view;
+    depthAttachmentInfo.imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
+    depthAttachmentInfo.loadOp = vk::AttachmentLoadOp::eLoad;
+    depthAttachmentInfo.storeOp = vk::AttachmentStoreOp::eStore;
+
+    vk::RenderingAttachmentInfoKHR stencilAttachmentInfo{};
+    stencilAttachmentInfo.loadOp = vk::AttachmentLoadOp::eDontCare;
+    stencilAttachmentInfo.storeOp = vk::AttachmentStoreOp::eDontCare;
+
+    vk::RenderingInfoKHR renderingInfo {};
+    renderingInfo.renderArea.extent = vk::Extent2D{ .width=_gBuffers.Size().x, .height=_gBuffers.Size().y };
+    renderingInfo.renderArea.offset = vk::Offset2D{ 0, 0 };
+    renderingInfo.colorAttachmentCount = 1;
+    renderingInfo.pColorAttachments = &colorAttachmentInfo;
+    renderingInfo.layerCount = 1;
+    renderingInfo.pDepthAttachment = &depthAttachmentInfo;
+    renderingInfo.pStencilAttachment = util::HasStencilComponent(_gBuffers.DepthFormat()) ? &stencilAttachmentInfo : nullptr;
+
+    util::BeginLabel(commandBuffer, "Draw", GetColor(ColorType::DarkRed));
+
+    commandBuffer.beginRenderingKHR(&renderingInfo);
+
+    commandBuffer.setViewport(0, 1, &_gBuffers.Viewport());
+    commandBuffer.setScissor(0, 1, &_gBuffers.Scissor());
+
+    commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, _drawPipeline);
+    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, 
+        _drawPipelineLayout, 0, {scene.gpuScene->MainCamera().DescriptorSet(currentFrame)}, {});
+
+    commandBuffer.draw(6, 1, 0, 0);
+    _context->GetDrawStats().Draw(6);
+
+    commandBuffer.endRendering();
 
     util::EndLabel(commandBuffer);
 }
@@ -222,25 +270,6 @@ void GPUParticleEffectPass::CreateDescriptorSetLayout()
         layoutInfo.pBindings = &layoutBinding;
 
         _indirectArgSetLayout = device.createDescriptorSetLayout(layoutInfo).value;
-    }
-
-    {
-        vk::DescriptorSetLayoutBinding layoutBindings[2] = {};
-        layoutBindings[0].binding = 0;
-        layoutBindings[0].descriptorCount = 1;
-        layoutBindings[0].descriptorType = vk::DescriptorType::eUniformBuffer;
-        layoutBindings[0].stageFlags = vk::ShaderStageFlagBits::eVertex;
-
-        layoutBindings[1].binding = 1;
-        layoutBindings[1].descriptorCount = 1;
-        layoutBindings[1].descriptorType = vk::DescriptorType::eUniformBuffer;
-        layoutBindings[1].stageFlags = vk::ShaderStageFlagBits::eFragment;
-
-        vk::DescriptorSetLayoutCreateInfo layoutInfo{};
-        layoutInfo.bindingCount = 2;
-        layoutInfo.pBindings = layoutBindings;
-
-        _drawSetLayout = device.createDescriptorSetLayout(layoutInfo).value;
     }
 }
 
@@ -453,20 +482,12 @@ void GPUParticleEffectPass::CreatePipelines()
 
     // drawing pipeline
     {
-        layoutInfo = {};
-        layoutInfo.setLayoutCount = 1;
-        layoutInfo.pSetLayouts = &_drawSetLayout;
-
-        _drawPipelineLayout = device.createPipelineLayout(layoutInfo).value;
-
-        std::array<vk::PipelineColorBlendAttachmentState, 2> colorBlendAttachmentStates{};
+        std::array<vk::PipelineColorBlendAttachmentState, 1> colorBlendAttachmentStates{};
         {
             vk::PipelineColorBlendAttachmentState attachmentState{};
             attachmentState.blendEnable = vk::False;
-            attachmentState.colorWriteMask = vk::ColorComponentFlagBits::eR |
-            attachmentState.colorWriteMask = vk::ColorComponentFlagBits::eG |
-            attachmentState.colorWriteMask = vk::ColorComponentFlagBits::eB |
-            attachmentState.colorWriteMask = vk::ColorComponentFlagBits::eA;
+            attachmentState.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+                vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA;
 
             colorBlendAttachmentStates.fill(attachmentState);
         }
@@ -477,19 +498,32 @@ void GPUParticleEffectPass::CreatePipelines()
         colorBlendStateCi.pAttachments = colorBlendAttachmentStates.data();
 
         vk::PipelineDepthStencilStateCreateInfo depthStencilStateCreateInfo{};
-        depthStencilStateCreateInfo.depthTestEnable = true;
-        depthStencilStateCreateInfo.depthWriteEnable = true; 
+        depthStencilStateCreateInfo.depthTestEnable = vk::True;
+        depthStencilStateCreateInfo.depthWriteEnable = vk::True; 
         depthStencilStateCreateInfo.depthCompareOp = vk::CompareOp::eGreaterOrEqual;
-        depthStencilStateCreateInfo.depthBoundsTestEnable = false;
+        depthStencilStateCreateInfo.depthBoundsTestEnable = vk::False;
         depthStencilStateCreateInfo.minDepthBounds = 0.0f;
         depthStencilStateCreateInfo.maxDepthBounds = 1.0f;
-        depthStencilStateCreateInfo.stencilTestEnable = false;
+        depthStencilStateCreateInfo.stencilTestEnable = vk::False;
 
         std::vector<vk::Format> formats = {
-            resources->GetImageResourceManager().Access(_gBuffers.Attachments().at(GBuffers::AMR_ATTACHMENT_INDEX))->format
+            resources->GetImageResourceManager().Access(_gBuffers.Attachments().at(GBuffers::AMR_ATTACHMENT))->format
         };
 
-        GraphicsPipelineBuilder pipelineBuilder {_context };
+        std::vector<std::byte> spv = shader::ReadFile("slang_shaders/bin/particles/particle_draw.spv");
 
+        GraphicsPipelineBuilder pipelineBuilder {_context };
+        pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eVertex, spv, "main_vert");
+        pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eFragment, spv, "main_frag");
+
+        auto buildResult = pipelineBuilder
+            .SetColorBlendState(colorBlendStateCi)
+            .SetColorAttachmentFormats(formats)
+            .SetDepthAttachmentFormat(_gBuffers.DepthFormat())
+            .SetDepthStencilState(depthStencilStateCreateInfo)
+            .BuildPipeline();
+
+        _drawPipelineLayout = std::get<0>(buildResult);
+        _drawPipeline = std::get<1>(buildResult);
     }
 }

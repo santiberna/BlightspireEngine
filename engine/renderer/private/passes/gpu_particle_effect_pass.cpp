@@ -142,11 +142,15 @@ void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, b
     auto vkContext = _context->GetVulkanContext();
     auto resources = _context->Resources();
 
-    vk::RenderingAttachmentInfoKHR colorAttachmentInfo{};
-    colorAttachmentInfo.imageView = resources->GetImageResourceManager().Access(_gBuffers.Attachments()[GBuffers::AMR_ATTACHMENT])->view;
-    colorAttachmentInfo.imageLayout = vk::ImageLayout::eAttachmentOptimalKHR;
-    colorAttachmentInfo.loadOp = vk::AttachmentLoadOp::eLoad;
-    colorAttachmentInfo.storeOp = vk::AttachmentStoreOp::eStore;
+    std::array<vk::RenderingAttachmentInfoKHR, 2> colorAttachmentInfos{};
+    colorAttachmentInfos[0].imageView = resources->GetImageResourceManager().Access(_gBuffers.Attachments()[GBuffers::AMR_ATTACHMENT])->view;
+    colorAttachmentInfos[0].imageLayout = vk::ImageLayout::eAttachmentOptimalKHR;
+    colorAttachmentInfos[0].loadOp = vk::AttachmentLoadOp::eLoad;
+    colorAttachmentInfos[0].storeOp = vk::AttachmentStoreOp::eStore;
+    colorAttachmentInfos[1].imageView = resources->GetImageResourceManager().Access(_gBuffers.Attachments()[GBuffers::NORMAL_ATTACHMENT])->view;
+    colorAttachmentInfos[1].imageLayout = vk::ImageLayout::eAttachmentOptimalKHR;
+    colorAttachmentInfos[1].loadOp = vk::AttachmentLoadOp::eLoad;
+    colorAttachmentInfos[1].storeOp = vk::AttachmentStoreOp::eStore;
 
     vk::RenderingAttachmentInfoKHR depthAttachmentInfo{};
     depthAttachmentInfo.imageView = resources->GetImageResourceManager().Access(_gBuffers.Depth())->view;
@@ -161,8 +165,8 @@ void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, b
     vk::RenderingInfoKHR renderingInfo {};
     renderingInfo.renderArea.extent = vk::Extent2D{ .width=_gBuffers.Size().x, .height=_gBuffers.Size().y };
     renderingInfo.renderArea.offset = vk::Offset2D{ 0, 0 };
-    renderingInfo.colorAttachmentCount = 1;
-    renderingInfo.pColorAttachments = &colorAttachmentInfo;
+    renderingInfo.colorAttachmentCount = static_cast<uint32_t>(colorAttachmentInfos.size());
+    renderingInfo.pColorAttachments = colorAttachmentInfos.data();
     renderingInfo.layerCount = 1;
     renderingInfo.pDepthAttachment = &depthAttachmentInfo;
     renderingInfo.pStencilAttachment = util::HasStencilComponent(_gBuffers.DepthFormat()) ? &stencilAttachmentInfo : nullptr;
@@ -482,7 +486,7 @@ void GPUParticleEffectPass::CreatePipelines()
 
     // drawing pipeline
     {
-        std::array<vk::PipelineColorBlendAttachmentState, 1> colorBlendAttachmentStates{};
+        std::array<vk::PipelineColorBlendAttachmentState, 2> colorBlendAttachmentStates{};
         {
             vk::PipelineColorBlendAttachmentState attachmentState{};
             attachmentState.blendEnable = vk::False;
@@ -507,7 +511,8 @@ void GPUParticleEffectPass::CreatePipelines()
         depthStencilStateCreateInfo.stencilTestEnable = vk::False;
 
         std::vector<vk::Format> formats = {
-            resources->GetImageResourceManager().Access(_gBuffers.Attachments().at(GBuffers::AMR_ATTACHMENT))->format
+            resources->GetImageResourceManager().Access(_gBuffers.Attachments().at(GBuffers::AMR_ATTACHMENT))->format,
+            resources->GetImageResourceManager().Access(_gBuffers.Attachments()[GBuffers::NORMAL_ATTACHMENT])->format
         };
 
         std::vector<std::byte> spv = shader::ReadFile("slang_shaders/bin/particles/particle_draw.spv");

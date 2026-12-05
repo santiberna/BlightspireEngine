@@ -224,6 +224,7 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
         .AddInput(_gBuffers->Depth(), FrameGraphResourceType::eTexture)
         .AddInput(_gBuffers->Attachments()[GBuffers::NORMAL_ATTACHMENT], FrameGraphResourceType::eTexture)
         .AddOutput(_gBuffers->Attachments()[GBuffers::AMR_ATTACHMENT], FrameGraphResourceType::eAttachment)
+        .AddOutput(_gBuffers->Attachments()[GBuffers::NORMAL_ATTACHMENT], FrameGraphResourceType::eAttachment)
         .AddOutput(_gBuffers->Depth(), FrameGraphResourceType::eAttachment);
 
     FrameGraphNodeCreation shadowPrepass { *_shadowPass };

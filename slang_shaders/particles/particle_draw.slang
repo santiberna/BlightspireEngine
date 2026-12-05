@@ -18,6 +18,13 @@ static const float2 quadOffsets[6] = {
 struct VS_OUT {
     float4 position : SV_Position;
     float2 uv : TEXCOORD0;
+
+    float3 normal;
+};
+
+struct PIXEL_OUT {
+    float4 armAttachment : SV_Target0;
+    float4 normalAttachment : SV_Target1;
 };
 
 [shader("vertex")]
@@ -34,6 +41,8 @@ VS_OUT main_vert(uint vertexId : SV_VertexId)
     float3 particlePosition = 
         cameraUBO.cameraPosition - (cameraBack * 15.0f);
 
+    particlePosition = float3(-9.041f, 8.674f, 82.712f);
+
     float3 worldVertexPosition = 
         particlePosition +  
         (cameraRight * offset.x) +
@@ -41,12 +50,18 @@ VS_OUT main_vert(uint vertexId : SV_VertexId)
 
     out.position = mul(cameraUBO.VP, float4(worldVertexPosition, 1.0f));
     out.uv = offset + 0.5f;
+    out.normal = -cameraBack;
 
     return out;
 }
 
 [shader("fragment")]
-float4 main_frag()
+PIXEL_OUT main_frag(VS_OUT vs_out)
 {
-    return float4(float3(1.0f), 1.0f);
+    PIXEL_OUT out = {};
+
+    out.armAttachment = float4(float3(1.0f), 0.2);
+    out.normalAttachment = float4(vs_out.normal, 0.0f);
+
+    return out;
 }

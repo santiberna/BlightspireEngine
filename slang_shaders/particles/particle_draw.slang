@@ -1,4 +1,5 @@
 import common.scene;
+import common.octahedron;
 import particles.particle;
 
 [vk::binding(0, 0)]
@@ -24,7 +25,7 @@ struct VS_OUT {
 
 struct PIXEL_OUT {
     float4 armAttachment : SV_Target0;
-    float4 normalAttachment : SV_Target1;
+    float2 normalAttachment : SV_Target1;
 };
 
 [shader("vertex")]
@@ -38,6 +39,10 @@ VS_OUT main_vert(uint vertexId : SV_VertexId)
     float3 cameraUp = float3(cameraUBO.view[1][0], cameraUBO.view[1][1], cameraUBO.view[1][2]);
     float3 cameraBack = float3(cameraUBO.view[2][0], cameraUBO.view[2][1], cameraUBO.view[2][2]);
 
+    float3 quadUp = float3(0.0f, 1.0f, 0.0f);
+    float3 quadRight = cameraRight;
+    float3 quadForward = cross(quadUp, quadRight);
+
     float3 particlePosition = 
         cameraUBO.cameraPosition - (cameraBack * 15.0f);
 
@@ -45,12 +50,12 @@ VS_OUT main_vert(uint vertexId : SV_VertexId)
 
     float3 worldVertexPosition = 
         particlePosition +  
-        (cameraRight * offset.x) +
-        (cameraUp * offset.y);
+        (quadRight * offset.x) +
+        (quadUp * offset.y);
 
     out.position = mul(cameraUBO.VP, float4(worldVertexPosition, 1.0f));
     out.uv = offset + 0.5f;
-    out.normal = -cameraBack;
+    out.normal = quadForward;
 
     return out;
 }
@@ -60,8 +65,8 @@ PIXEL_OUT main_frag(VS_OUT vs_out)
 {
     PIXEL_OUT out = {};
 
-    out.armAttachment = float4(float3(1.0f), 0.2);
-    out.normalAttachment = float4(vs_out.normal, 0.0f);
+    out.armAttachment = float4(float3(0.6f), 0.2);
+    out.normalAttachment = OctEncode(vs_out.normal);
 
     return out;
 }

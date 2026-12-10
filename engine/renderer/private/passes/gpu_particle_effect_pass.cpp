@@ -14,6 +14,7 @@
 #include "vertex.hpp"
 #include "single_time_commands.hpp"
 #include "resource_management/image_resource_manager.hpp"
+#include <array>
 
 
 GPUParticleEffectPass::GPUParticleEffectPass(const std::shared_ptr<GraphicsContext>& context,
@@ -67,6 +68,8 @@ void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::
     SyncComputeWriteToReadCommand(commandBuffer);
     BuildSpawnCommands(commandBuffer);
     BuildDrawCommands(commandBuffer, frame, scene);
+
+    _frameIndex++;
 }
 
 void GPUParticleEffectPass::BuildInitCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene)
@@ -111,7 +114,6 @@ void GPUParticleEffectPass::BuildUpdateCommands(vk::CommandBuffer commandBuffer,
     auto resources = _context->Resources();
 
     commandBuffer.dispatchIndirect(resources->GetBufferResourceManager().Access(_indirectDispatchBuffer)->buffer, 0);
-    //commandBuffer.dispatch(1, 1, 1);
 
     util::EndLabel(commandBuffer);
 }
@@ -123,14 +125,18 @@ void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer)
     struct PushConstants {
         uint32_t backBufferIndex;
         uint32_t bufferIndex;
+        uint32_t depthImageIndex;
+        uint32_t frameIndex; // for hashing
     } pushConstants {
         .backBufferIndex = _backBufferIndex,
-        .bufferIndex = _bufferIndex
+        .bufferIndex = _bufferIndex,
+        .depthImageIndex = _gBuffers.Depth().getIndex(),
+        .frameIndex = _frameIndex
     };
 
     commandBuffer.pushConstants<PushConstants>(_spawnPipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, pushConstants);
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, _spawnPipeline);
-    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 0, _descriptorSet, {});
+    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 0, {_context->BindlessSet(), _descriptorSet}, {});
 
     commandBuffer.dispatch(1, 1, 1);
 
@@ -243,8 +249,12 @@ void GPUParticleEffectPass::CreateBuffers()
 void GPUParticleEffectPass::CreateDescriptorSetLayout()
 {
     vk::Device device = _context->GetVulkanContext()->Device();
-    {
 
+    // Flip-flop buffers and buffer counters, used in:
+    // - Init pass
+    // - Update pass
+    // - Spawn pass
+    {
         vk::DescriptorSetLayoutBinding layoutBindings[2] = {};
         for(bb::u32 i = 0; i < 2; i++)
         {
@@ -262,6 +272,8 @@ void GPUParticleEffectPass::CreateDescriptorSetLayout()
         _setLayout = device.createDescriptorSetLayout(layoutInfo).value;
     }
 
+    // Indirect args set used in:
+    // - Spawn pass
     {
         vk::DescriptorSetLayoutBinding layoutBinding{};
         layoutBinding.binding = 0;
@@ -449,12 +461,23 @@ void GPUParticleEffectPass::CreatePipelines()
         vk::PushConstantRange pcRange{};
         pcRange.stageFlags = vk::ShaderStageFlagBits::eCompute;
         pcRange.offset = 0;
-        pcRange.size = 2 * sizeof(int32_t);
+        pcRange.size = 3 * sizeof(int32_t);
 
         layoutInfo.pushConstantRangeCount = 1;
         layoutInfo.pPushConstantRanges = &pcRange;
 
+        std::array<vk::DescriptorSetLayout, 2> layouts = {
+            _context->BindlessLayout(),
+            _setLayout
+        };
+
+        layoutInfo.setLayoutCount = static_cast<uint32_t>(layouts.size());
+        layoutInfo.pSetLayouts = layouts.data();
+
         _spawnPipelineLayout = device.createPipelineLayout(layoutInfo).value;
+
+        layoutInfo.setLayoutCount = 1;
+        layoutInfo.pSetLayouts = &_setLayout;
 
         layoutInfo.pushConstantRangeCount = 0;
         layoutInfo.pPushConstantRanges = nullptr;

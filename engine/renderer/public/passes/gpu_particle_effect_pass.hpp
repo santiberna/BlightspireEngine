@@ -35,7 +35,8 @@ private:
 
     struct Particle
     {
-        float value;
+        glm::vec3 value;
+        float padding;
     };
 
 private:
@@ -78,4 +79,6 @@ private:
     std::array<ParticleBuffer, PARTICLE_BUFFER_COUNT> _particleBuffers;
 
     ResourceHandle<bb::Buffer> _indirectDispatchBuffer;
+
+    bb::u32 _frameIndex = 0;
 };

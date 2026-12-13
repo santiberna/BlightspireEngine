@@ -1,0 +1,6 @@
+{
+  "slang.additionalSearchPaths": [
+    "slang.searchInAllWorkspaceDirectories": true,
+    "."
+  ]
+}

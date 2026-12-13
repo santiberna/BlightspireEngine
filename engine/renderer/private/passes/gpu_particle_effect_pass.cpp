@@ -62,17 +62,18 @@ void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::
     _backBufferIndex = _bufferIndex;
     _bufferIndex = ++_bufferIndex % PARTICLE_BUFFER_COUNT;
 
-    BuildInitCommands(commandBuffer, scene);
+    BuildInitCommands(commandBuffer);
     SyncComputeWriteToReadCommand(commandBuffer);
     BuildUpdateCommands(commandBuffer, scene);
     SyncComputeWriteToReadCommand(commandBuffer);
     BuildSpawnCommands(commandBuffer);
+    SyncComputeWriteToVertexReadCommand(commandBuffer);
     BuildDrawCommands(commandBuffer, frame, scene);
 
     _frameIndex++;
 }
 
-void GPUParticleEffectPass::BuildInitCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene)
+void GPUParticleEffectPass::BuildInitCommands(vk::CommandBuffer commandBuffer)
 {
     util::BeginLabel(commandBuffer, "Init", GetColor(ColorType::DarkRed));
     
@@ -179,14 +180,22 @@ void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, b
 
     util::BeginLabel(commandBuffer, "Draw", GetColor(ColorType::DarkRed));
 
+    struct PushConstant {
+        uint32_t particleBufferIndex;
+    } pushConstant{
+        .particleBufferIndex = _bufferIndex
+    };
+
     commandBuffer.beginRenderingKHR(&renderingInfo);
 
     commandBuffer.setViewport(0, 1, &_gBuffers.Viewport());
     commandBuffer.setScissor(0, 1, &_gBuffers.Scissor());
 
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, _drawPipeline);
+    commandBuffer.pushConstants<PushConstant>(_drawPipelineLayout, 
+        vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0, pushConstant);
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, 
-        _drawPipelineLayout, 0, {scene.gpuScene->MainCamera().DescriptorSet(currentFrame)}, {});
+        _drawPipelineLayout, 0, {scene.gpuScene->MainCamera().DescriptorSet(currentFrame), _descriptorSet}, {});
 
     commandBuffer.draw(6, 1, 0, 0);
     _context->GetDrawStats().Draw(6);
@@ -212,6 +221,21 @@ void GPUParticleEffectPass::SyncComputeWriteToReadCommand(vk::CommandBuffer comm
     commandBuffer.pipelineBarrier2(dependencyInfo);
 }
 
+void GPUParticleEffectPass::SyncComputeWriteToVertexReadCommand(vk::CommandBuffer commandBuffer)
+{
+    vk::MemoryBarrier2 memoryBarrier = {};
+    memoryBarrier.srcStageMask = vk::PipelineStageFlagBits2::eComputeShader;
+    memoryBarrier.srcAccessMask = vk::AccessFlagBits2::eShaderStorageWrite;
+    memoryBarrier.dstStageMask = vk::PipelineStageFlagBits2::eVertexShader;
+    memoryBarrier.dstAccessMask = vk::AccessFlagBits2::eShaderRead;
+
+    vk::DependencyInfo dependencyInfo{
+        .memoryBarrierCount = 1,
+        .pMemoryBarriers = &memoryBarrier
+    };
+
+    commandBuffer.pipelineBarrier2(dependencyInfo);
+}
 
 void GPUParticleEffectPass::CreateBuffers()
 {
@@ -254,6 +278,7 @@ void GPUParticleEffectPass::CreateDescriptorSetLayout()
     // - Init pass
     // - Update pass
     // - Spawn pass
+    // - Draw pass
     {
         vk::DescriptorSetLayoutBinding layoutBindings[2] = {};
         for(bb::u32 i = 0; i < 2; i++)
@@ -261,7 +286,7 @@ void GPUParticleEffectPass::CreateDescriptorSetLayout()
             layoutBindings[i].binding = i;
             layoutBindings[i].descriptorCount = 2;
             layoutBindings[i].descriptorType = vk::DescriptorType::eStorageBuffer;
-            layoutBindings[i].stageFlags = vk::ShaderStageFlagBits::eCompute;
+            layoutBindings[i].stageFlags = vk::ShaderStageFlagBits::eAll;
         }
 
 
@@ -461,7 +486,7 @@ void GPUParticleEffectPass::CreatePipelines()
         vk::PushConstantRange pcRange{};
         pcRange.stageFlags = vk::ShaderStageFlagBits::eCompute;
         pcRange.offset = 0;
-        pcRange.size = 3 * sizeof(int32_t);
+        pcRange.size = 4 * sizeof(int32_t);
 
         layoutInfo.pushConstantRangeCount = 1;
         layoutInfo.pPushConstantRanges = &pcRange;

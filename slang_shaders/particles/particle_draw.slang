@@ -5,6 +5,12 @@ import particles.particle;
 [vk::binding(0, 0)]
 ConstantBuffer<Camera> cameraUBO; // TODO: Rename after we fully move to slang
 
+[vk::binding(0, 1)]
+RWStructuredBuffer<DepthSampleParticle> Particles[2];
+
+[vk::binding(1, 1)]
+RWStructuredBuffer<Atomic<int32_t>>[2] counter;
+
 // Reduce bandwidth by creating the quad directly on the GPU
 // Need to profile if creating quads is worth the tradeoff.
 static const float2 quadOffsets[6] = {
@@ -15,6 +21,10 @@ static const float2 quadOffsets[6] = {
     float2( 0.5f, -0.5f),
     float2( 0.5f,  0.5f)
 };
+
+struct PushConstant {
+    uint particleBufferIndex;
+}
 
 struct VS_OUT {
     float4 position : SV_Position;
@@ -29,7 +39,7 @@ struct PIXEL_OUT {
 };
 
 [shader("vertex")]
-VS_OUT main_vert(uint vertexId : SV_VertexId)
+VS_OUT main_vert(uniform PushConstant pushConstant, uint vertexId : SV_VertexId, uint instanceId : SV_InstanceID)
 {
     VS_OUT out;
 
@@ -47,6 +57,7 @@ VS_OUT main_vert(uint vertexId : SV_VertexId)
         cameraUBO.cameraPosition - (cameraBack * 15.0f);
 
     particlePosition = float3(-9.041f, 8.674f, 82.712f);
+    particlePosition = Particles[pushConstant.particleBufferIndex][instanceId].ParticlePosition;
 
     float3 worldVertexPosition = 
         particlePosition +  

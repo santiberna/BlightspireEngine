@@ -20,12 +20,13 @@ public:
     void RecordCommands(vk::CommandBuffer commandBuffer, [[maybe_unused]] bb::u32 curentFrame, const RenderSceneDescription& scene) final;
 
 private:
-    void BuildInitCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene);
+    void BuildInitCommands(vk::CommandBuffer commandBuffer);
     void BuildUpdateCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene);
     void BuildSpawnCommands(vk::CommandBuffer commandBuffer);
     void BuildDrawCommands(vk::CommandBuffer commandBuffer, bb::u32 currentFrame, const RenderSceneDescription& scene);
 
     void SyncComputeWriteToReadCommand(vk::CommandBuffer commandBuffer);
+    void SyncComputeWriteToVertexReadCommand(vk::CommandBuffer commandBuffer);
 
 private:
     void CreateDescriptorSetLayout();

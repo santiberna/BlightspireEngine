@@ -30,6 +30,7 @@ void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID
             {
                 particleBuffer[pushConstant.bufferIndex][index].ParticlePosition = Particle.ParticlePosition;
                 particleBuffer[pushConstant.bufferIndex][index].RemainingTime = newRemainingTime;
+                particleBuffer[pushConstant.bufferIndex][index].OriginalDepthSample = Particle.OriginalDepthSample;
             }
         }
     }

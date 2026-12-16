@@ -22,7 +22,7 @@ public:
 private:
     void BuildInitCommands(vk::CommandBuffer commandBuffer);
     void BuildUpdateCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene);
-    void BuildSpawnCommands(vk::CommandBuffer commandBuffer);
+    void BuildSpawnCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene, bb::u32 currentFrame);
     void BuildDrawCommands(vk::CommandBuffer commandBuffer, bb::u32 currentFrame, const RenderSceneDescription& scene);
 
     void SyncComputeWriteToReadCommand(vk::CommandBuffer commandBuffer);
@@ -37,7 +37,8 @@ private:
     struct Particle
     {
         glm::vec3 value;
-        float padding;
+        float RemainingTime;
+        float OriginalDepthSample;
     };
 
 private:
@@ -68,6 +69,8 @@ private:
 
     vk::DescriptorSet _descriptorSet;
     vk::DescriptorSet _indirectArgDescriptorSet = {};
+
+    std::vector<vk::DescriptorSetLayout> _drawDescriptorSetLayout = {};
 
     struct ParticleBuffer
     {

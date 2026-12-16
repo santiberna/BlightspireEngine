@@ -7,4 +7,5 @@ public struct TimedParticle {
 public struct DepthSampleParticle {
     public float3 ParticlePosition;
     public float RemainingTime;
+    public float OriginalDepthSample;
 }

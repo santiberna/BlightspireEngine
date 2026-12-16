@@ -50,6 +50,10 @@ GPUParticleEffectPass::~GPUParticleEffectPass()
 
     device.destroy(_setLayout);
     device.destroy(_indirectArgSetLayout);
+    for (const vk::DescriptorSetLayout& layout : _drawDescriptorSetLayout)
+    {
+        device.destroy(layout);
+    }
 }
 
 void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::u32 frame, const RenderSceneDescription& scene)
@@ -66,7 +70,7 @@ void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::
     SyncComputeWriteToReadCommand(commandBuffer);
     BuildUpdateCommands(commandBuffer, scene);
     SyncComputeWriteToReadCommand(commandBuffer);
-    BuildSpawnCommands(commandBuffer);
+    BuildSpawnCommands(commandBuffer, scene, frame);
     SyncComputeWriteToVertexReadCommand(commandBuffer);
     BuildDrawCommands(commandBuffer, frame, scene);
 
@@ -119,7 +123,7 @@ void GPUParticleEffectPass::BuildUpdateCommands(vk::CommandBuffer commandBuffer,
     util::EndLabel(commandBuffer);
 }
 
-void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer)
+void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer, const RenderSceneDescription& scene, bb::u32 currentFrame)
 {
     util::BeginLabel(commandBuffer, "Spawn", GetColor(ColorType::DarkRed));
 
@@ -137,7 +141,8 @@ void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer)
 
     commandBuffer.pushConstants<PushConstants>(_spawnPipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, pushConstants);
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, _spawnPipeline);
-    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 0, {_context->BindlessSet(), _descriptorSet}, {});
+    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 
+        0, {_context->BindlessSet(), scene.gpuScene->MainCamera().DescriptorSet(currentFrame), _descriptorSet}, {});
 
     commandBuffer.dispatch(1, 1, 1);
 
@@ -197,7 +202,7 @@ void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, b
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, 
         _drawPipelineLayout, 0, {scene.gpuScene->MainCamera().DescriptorSet(currentFrame), _descriptorSet}, {});
 
-    commandBuffer.draw(6, 1, 0, 0);
+    commandBuffer.draw(6, 64, 0, 0);
     _context->GetDrawStats().Draw(6);
 
     commandBuffer.endRendering();
@@ -491,8 +496,9 @@ void GPUParticleEffectPass::CreatePipelines()
         layoutInfo.pushConstantRangeCount = 1;
         layoutInfo.pPushConstantRanges = &pcRange;
 
-        std::array<vk::DescriptorSetLayout, 2> layouts = {
+        std::array<vk::DescriptorSetLayout, 3> layouts = {
             _context->BindlessLayout(),
+            CameraResource::DescriptorSetLayout(),
             _setLayout
         };
 
@@ -578,5 +584,6 @@ void GPUParticleEffectPass::CreatePipelines()
 
         _drawPipelineLayout = std::get<0>(buildResult);
         _drawPipeline = std::get<1>(buildResult);
+        _drawDescriptorSetLayout = pipelineBuilder.GetDescriptorSetLayouts();
     }
 }

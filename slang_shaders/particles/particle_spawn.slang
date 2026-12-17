@@ -55,8 +55,8 @@ void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID
         if (depthSample < 0.001f || depthSample > 0.999f)
             position = float3(200.0f);
 
-        if (length(position - cameraUBO.cameraPosition) < 0.5f)
-            position = float3(200.0f);
+        if (length(position - cameraUBO.cameraPosition) < 1.5f)
+            position = float3(0.0f);
 
         int32_t index = counter[pushConstant.bufferIndex][0].increment();
         if (index >= 64)

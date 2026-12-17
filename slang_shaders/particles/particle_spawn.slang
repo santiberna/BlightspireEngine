@@ -2,6 +2,7 @@ import common.scene;
 import particles.particle;
 import common.bindless;
 
+#define WAVE_INTRINSIC
 
 struct PushConstant {
     uint32_t backBufferIndex;
@@ -33,40 +34,78 @@ float NormalizeRawHash(uint32_t rawHash);
 float3 WorldPositionFromDepth(float2 uv, float depth, float4x4 invViewProj);
 
 static const float3 HALF_QUAD_Y_OFFSET = float3(0.0f, 0.1f, 0.0f);
+static const int32_t MAX_PARTICLES = 64;
 
 [numthreads(64, 1, 1)]
 [shader("compute")]
 void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID)
 {
-        float3 rand_min = float3(-7.041f, 8.674f, 82.712f);
-        float3 rand_max = float3(-12.041f, 12.674f, 82.712f);
+    uint hash = pcg_hash(ID.x + pcg_hash(pushConstant.frameIndex));
+    
+    float2 uv = {
+        NormalizeRawHash(pcg_hash_next(hash)),
+        NormalizeRawHash(pcg_hash_next(hash))
+    };
 
-        uint hash = pcg_hash(ID.x + pcg_hash(pushConstant.frameIndex));
+    float depthSample = bindless_depth_textures[pushConstant.depthImageIndex].SampleLevelZero(uv).r;
+#ifdef WAVE_INTRINSIC
 
-        float2 uv = {
-            NormalizeRawHash(pcg_hash_next(hash)),
-            NormalizeRawHash(pcg_hash_next(hash))
-        };
 
-        float depthSample = bindless_depth_textures[pushConstant.depthImageIndex].SampleLevelZero(uv).r;
+    bool valid = true;
 
-        float3 position = WorldPositionFromDepth(uv, depthSample, cameraUBO.inverseVP) + HALF_QUAD_Y_OFFSET;
-        
-        if (depthSample < 0.001f || depthSample > 0.999f)
-            position = float3(200.0f);
+    DepthSampleParticle particle = {};
+    particle.ParticlePosition = WorldPositionFromDepth(uv, depthSample, cameraUBO.inverseVP) + HALF_QUAD_Y_OFFSET;
+    particle.RemainingTime = lerp(200.0f, 600.0f, NormalizeRawHash(pcg_hash_next(hash)));
+    particle.OriginalDepthSample = depthSample;
 
-        if (length(position - cameraUBO.cameraPosition) < 1.5f)
-            position = float3(0.0f);
+    if (depthSample < 0.0001f) // Hit the sky
+        valid = false;
 
-        int32_t index = counter[pushConstant.bufferIndex][0].increment();
-        if (index >= 64)
-            return;
+    if (length(particle.ParticlePosition - cameraUBO.cameraPosition) < 1.5f) // Too close to the camera. Hits the revolver in-game
+        valid = false;
 
-        DepthSampleParticle particle = {};
-        particle.ParticlePosition = position;
-        particle.RemainingTime = lerp(200.f, 600.f, NormalizeRawHash(pcg_hash_next(hash)));
-        particle.OriginalDepthSample = depthSample;
-        particleBuffer[pushConstant.bufferIndex][index] = particle;
+    uint count = WaveActiveCountBits(valid);
+    uint prefix = WavePrefixCountBits(valid);
+
+    int32_t base = 0;
+    if (WaveIsFirstLane() && count > 0)
+        base = counter[pushConstant.bufferIndex][0].add((int32_t)count);
+
+    base = WaveReadLaneFirst(base);
+
+    if (valid)
+    {
+        int32_t index = base + (int32_t)prefix;
+        if (index < MAX_PARTICLES)
+        {
+            particleBuffer[pushConstant.bufferIndex][index] = particle;
+        }
+    }
+
+#else
+    float3 rand_min = float3(-7.041f, 8.674f, 82.712f);
+    float3 rand_max = float3(-12.041f, 12.674f, 82.712f);
+    
+    
+    float3 position = WorldPositionFromDepth(uv, depthSample, cameraUBO.inverseVP) + HALF_QUAD_Y_OFFSET;
+
+    
+    if (depthSample < 0.001f || depthSample > 0.999f)
+        position = float3(200.0f);
+
+    if (length(position - cameraUBO.cameraPosition) < 1.5f)
+        position = float3(0.0f);
+
+    int32_t index = counter[pushConstant.bufferIndex][0].increment();
+    if (index >= 64)
+        return;
+
+    DepthSampleParticle particle = {};
+    particle.ParticlePosition = position;
+    particle.RemainingTime = lerp(200.f, 600.f, NormalizeRawHash(pcg_hash_next(hash)));
+    particle.OriginalDepthSample = depthSample;
+    particleBuffer[pushConstant.bufferIndex][index] = particle;
+    #endif
 }
 
 uint pcg_hash(uint32_t input)

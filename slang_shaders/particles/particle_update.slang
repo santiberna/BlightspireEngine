@@ -1,6 +1,6 @@
 import particles.particle;
 
-#define WAVE_INTRINSIC
+//#define WAVE_INTRINSIC
 
 struct PushConstant {
     float deltaTime;
@@ -18,7 +18,9 @@ RWStructuredBuffer<Atomic<int32_t>>[2] counter;
 [shader("compute")]
 void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID)
 {
-    int32_t backBufferCount =  counter[pushConstant.backBufferIndex][0].load();
+    const int32_t MAX_PARTICLES = 64;
+
+    int32_t backBufferCount =  min(counter[pushConstant.backBufferIndex][0].load(), MAX_PARTICLES);
     
 #ifdef WAVE_INTRINSIC
     bool alive = false;
@@ -42,7 +44,7 @@ void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID
     if (alive)
     {
         int32_t index = base + (int32_t)prefix;
-        if (index < 64)
+        if (index < MAX_PARTICLES)
         {
             particleBuffer[pushConstant.bufferIndex][index] = particle;
         }

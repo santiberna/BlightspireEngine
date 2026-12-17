@@ -32,7 +32,7 @@ float NormalizeRawHash(uint32_t rawHash);
 
 float3 WorldPositionFromDepth(float2 uv, float depth, float4x4 invViewProj);
 
-static const float3 HALF_QUAD_Y_OFFSET = float3(0.0f, 0.5f, 0.0f);
+static const float3 HALF_QUAD_Y_OFFSET = float3(0.0f, 0.1f, 0.0f);
 
 [numthreads(64, 1, 1)]
 [shader("compute")]
@@ -64,7 +64,7 @@ void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID
 
         DepthSampleParticle particle = {};
         particle.ParticlePosition = position;
-        particle.RemainingTime = NormalizeRawHash(pcg_hash_next(hash)) * 2500.0f;
+        particle.RemainingTime = lerp(200.f, 600.f, NormalizeRawHash(pcg_hash_next(hash)));
         particle.OriginalDepthSample = depthSample;
         particleBuffer[pushConstant.bufferIndex][index] = particle;
 }

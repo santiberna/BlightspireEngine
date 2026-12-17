@@ -43,7 +43,7 @@ VS_OUT main_vert(uniform PushConstant pushConstant, uint vertexId : SV_VertexId,
 {
     VS_OUT out;
 
-    float2 offset = quadOffsets[vertexId];
+    float2 offset = quadOffsets[vertexId] * float2(0.2f);
 
     float3 cameraRight = float3(cameraUBO.view[0][0], cameraUBO.view[0][1], cameraUBO.view[0][2]);
     float3 cameraUp = float3(cameraUBO.view[1][0], cameraUBO.view[1][1], cameraUBO.view[1][2]);
@@ -51,7 +51,7 @@ VS_OUT main_vert(uniform PushConstant pushConstant, uint vertexId : SV_VertexId,
 
     float3 quadUp = float3(0.0f, 1.0f, 0.0f);
     float3 quadRight = cameraRight;
-    float3 quadForward = cross(quadUp, quadRight);
+    float3 quadForward = cross(quadRight, quadUp);
 
     float3 particlePosition = 
         cameraUBO.cameraPosition - (cameraBack * 15.0f);

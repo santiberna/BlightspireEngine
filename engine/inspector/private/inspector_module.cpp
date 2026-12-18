@@ -75,6 +75,7 @@ bb::Flags<InputCaptureBits> InspectorModule::ProcessInput(const SDL_Event& event
 
 ModuleTickOrder InspectorModule::Init(Engine& engine)
 {
+
     ImGui::CreateContext();
     ImPlot::CreateContext();
 
@@ -96,6 +97,13 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
         window, renderer.GetRenderer()->GetSwapChain(),
         renderer.GetRenderer()->GetGBuffers());
 
+    if (RendererModule* rendererModule = engine.TryGetModule<RendererModule>())
+    {
+        if (_imguiBackend)
+            _rendererOutputTextureId = _imguiBackend->GetTexture(rendererModule->GetRenderer()->GetOutputImage());
+    }
+
+
     _editor = std::make_unique<Editor>(ecs);
     _performanceTracker = std::make_unique<PerformanceTracker>();
     _particleEditor = std::make_unique<ParticleEditor>(engine.GetModule<ParticleModule>(), ecs);
@@ -115,7 +123,12 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
 {
     _imguiBackend->NewFrame();
     ImGui::NewFrame();
+
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    // Viewport window
+    {
+
+    }
 
     _performanceTracker->Update();
 

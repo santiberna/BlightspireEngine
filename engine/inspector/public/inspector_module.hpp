@@ -6,6 +6,8 @@
 #include <string>
 #include <unordered_map>
 
+#include <imgui.h>
+
 class Editor;
 class ImGuiBackend;
 class PerformanceTracker;
@@ -39,6 +41,8 @@ private:
     std::unique_ptr<PerformanceTracker> _performanceTracker;
     std::unique_ptr<ParticleEditor> _particleEditor;
     std::shared_ptr<ImGuiBackend> _imguiBackend;
+
+    ImTextureID _rendererOutputTextureId = {};
 
     std::unordered_map<std::string, bool> _openWindows;
 };

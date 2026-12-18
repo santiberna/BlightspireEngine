@@ -79,6 +79,8 @@ public:
     Settings& GetSettingsData() { return _settings.data; };
     DataStore<Settings>& GetSettings() { return _settings; }
 
+    ResourceHandle<GPUImage> GetOutputImage() const { return _rendererOutputImage; }
+
 private:
     friend class RendererModule;
     std::shared_ptr<GraphicsContext> _context;
@@ -124,6 +126,8 @@ private:
 
     ResourceHandle<bb::Sampler> _bloomSampler;
 
+    ResourceHandle<GPUImage> _rendererOutputImage;
+
     std::unique_ptr<FrameGraph> _frameGraph;
     std::unique_ptr<SwapChain> _swapChain;
     std::unique_ptr<GBuffers> _gBuffers;
@@ -155,4 +159,6 @@ private:
     void InitializeSSAOTarget();
     void LoadEnvironmentMap();
     void UpdateBindless();
+
+    void SetOutputImage(ResourceHandle<GPUImage> image) { _rendererOutputImage = image; }
 };

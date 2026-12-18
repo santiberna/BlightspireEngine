@@ -35,6 +35,7 @@ class ClusterGenerationPass;
 class ClusterLightCullingPass;
 class IBLPass;
 class ParticlePass;
+class EditorGUIPresentationPass;
 class PresentationPass;
 class SwapChain;
 class GBuffers;
@@ -109,6 +110,7 @@ private:
     std::unique_ptr<IBLPass> _iblPass;
     std::unique_ptr<ParticlePass> _particlePass;
     std::unique_ptr<SSAOPass> _ssaoPass;
+    std::unique_ptr<EditorGUIPresentationPass> _editorGuiPresentationPass;
     std::unique_ptr<PresentationPass> _presentationPass;
     std::unique_ptr<ClusterGenerationPass> _clusterGenerationPass;
     std::unique_ptr<ClusterLightCullingPass> _clusterLightCullingPass;

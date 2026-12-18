@@ -34,22 +34,23 @@ float NormalizeRawHash(uint32_t rawHash);
 float3 WorldPositionFromDepth(float2 uv, float depth, float4x4 invViewProj);
 
 static const float3 HALF_QUAD_Y_OFFSET = float3(0.0f, 0.1f, 0.0f);
-static const int32_t MAX_PARTICLES = 64;
+static const int32_t MAX_PARTICLES = 256;
 
 [numthreads(64, 1, 1)]
 [shader("compute")]
 void main_comp(uniform PushConstant pushConstant, uint3 ID : SV_DispatchThreadID)
 {
     uint hash = pcg_hash(ID.x + pcg_hash(pushConstant.frameIndex));
-    
+
+    float k = 4.0f;
+
     float2 uv = {
         NormalizeRawHash(pcg_hash_next(hash)),
-        NormalizeRawHash(pcg_hash_next(hash))
+        pow(NormalizeRawHash(pcg_hash_next(hash)), k)
     };
 
     float depthSample = bindless_depth_textures[pushConstant.depthImageIndex].SampleLevelZero(uv).r;
 #ifdef WAVE_INTRINSIC
-
 
     bool valid = true;
 

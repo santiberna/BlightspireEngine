@@ -16,6 +16,7 @@ public:
     GPUParticleEffectPass(const std::shared_ptr<GraphicsContext>& context, const GBuffers& gBuffers);
     virtual ~GPUParticleEffectPass();
 
+    void SetDepthSampledParticleCount(bb::u32 count);
 
     void RecordCommands(vk::CommandBuffer commandBuffer, [[maybe_unused]] bb::u32 curentFrame, const RenderSceneDescription& scene) final;
 
@@ -31,7 +32,8 @@ private:
 private:
     void CreateDescriptorSetLayout();
     void AllocateDescriptorSets();
-    void CreateBuffers();
+    void RecreateParticleBuffer();
+    void CreateLogicalBuffers();
     void CreatePipelines();
 
     struct Particle
@@ -78,9 +80,19 @@ private:
         ResourceHandle<bb::Buffer> atomicCounterBuffer;
     };
 
+    struct DispatchArgs
+    {
+        uint32_t X;
+        uint32_t Y;
+        uint32_t Z;
+        uint32_t Count;
+    };
+
     bb::u32 _bufferIndex = 0;
     bb::u32 _backBufferIndex = 0;
     std::array<ParticleBuffer, PARTICLE_BUFFER_COUNT> _particleBuffers;
+
+    bb::u32 ParticleBufferElementCount = 0;
 
     ResourceHandle<bb::Buffer> _indirectDispatchBuffer;
 

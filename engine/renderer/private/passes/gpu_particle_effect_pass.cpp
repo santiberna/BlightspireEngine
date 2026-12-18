@@ -22,7 +22,8 @@ GPUParticleEffectPass::GPUParticleEffectPass(const std::shared_ptr<GraphicsConte
     : _context(context)
     , _gBuffers(gBuffers)
 {
-    CreateBuffers();
+    SetDepthSampledParticleCount(256);
+    CreateLogicalBuffers();
     CreateDescriptorSetLayout();
     AllocateDescriptorSets();
     CreatePipelines();
@@ -54,6 +55,13 @@ GPUParticleEffectPass::~GPUParticleEffectPass()
     {
         device.destroy(layout);
     }
+}
+
+void GPUParticleEffectPass::SetDepthSampledParticleCount(bb::u32 count)
+{
+    ParticleBufferElementCount = count;
+
+    RecreateParticleBuffer();
 }
 
 void GPUParticleEffectPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::u32 frame, const RenderSceneDescription& scene)
@@ -144,7 +152,7 @@ void GPUParticleEffectPass::BuildSpawnCommands(vk::CommandBuffer commandBuffer, 
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _spawnPipelineLayout, 
         0, {_context->BindlessSet(), scene.gpuScene->MainCamera().DescriptorSet(currentFrame), _descriptorSet}, {});
 
-    commandBuffer.dispatch(1, 1, 1);
+    commandBuffer.dispatch(4, 1, 1);
 
     util::EndLabel(commandBuffer);
 }
@@ -202,7 +210,7 @@ void GPUParticleEffectPass::BuildDrawCommands(vk::CommandBuffer commandBuffer, b
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, 
         _drawPipelineLayout, 0, {scene.gpuScene->MainCamera().DescriptorSet(currentFrame), _descriptorSet}, {});
 
-    commandBuffer.draw(6, 64, 0, 0);
+    commandBuffer.draw(6, 256, 0, 0);
     _context->GetDrawStats().Draw(6);
 
     commandBuffer.endRendering();
@@ -242,7 +250,21 @@ void GPUParticleEffectPass::SyncComputeWriteToVertexReadCommand(vk::CommandBuffe
     commandBuffer.pipelineBarrier2(dependencyInfo);
 }
 
-void GPUParticleEffectPass::CreateBuffers()
+void GPUParticleEffectPass::RecreateParticleBuffer()
+{
+    std::shared_ptr<GraphicsResources> resources = _context->Resources();
+    for (bb::u8 i = 0; i < PARTICLE_BUFFER_COUNT; i++)
+    {
+        bb::Flags<bb::BufferFlags> flags = { bb::BufferFlags::STORAGE_USAGE };
+
+        _particleBuffers[i].particleBuffer = resources->GetBufferResourceManager().Create(
+            sizeof(Particle) * ParticleBufferElementCount,
+            flags,
+            std::string("GPU Particle effect buffer ").append(std::to_string(i)).c_str());
+    }
+}
+
+void GPUParticleEffectPass::CreateLogicalBuffers()
 {
     std::shared_ptr<GraphicsResources> resources = _context->Resources();
 
@@ -251,18 +273,12 @@ void GPUParticleEffectPass::CreateBuffers()
         {
             bb::Flags<bb::BufferFlags> flags = { bb::BufferFlags::STORAGE_USAGE };
 
-            _particleBuffers[i].particleBuffer = resources->GetBufferResourceManager().Create(
-                sizeof(Particle) * PARTICLE_BUFFER_ELEMENT_COUNT,
-                flags,
-                std::string("GPU Particle effect buffer ").append(std::to_string(i)).c_str());
-
             _particleBuffers[i].atomicCounterBuffer = resources->GetBufferResourceManager().Create(
                 sizeof(bb::u32),
                 flags,
                 std::string("GPU Particle effect buffer atomic counter").append(std::to_string(i)).c_str()
             );
         }
-
     }
     
     {
@@ -386,7 +402,6 @@ void GPUParticleEffectPass::AllocateDescriptorSets()
         device.updateDescriptorSets(writeSet, {});
     }
 }
-
 
 void GPUParticleEffectPass::CreatePipelines()
 {

@@ -8,6 +8,8 @@
 
 #include <imgui.h>
 
+#include <glm/glm.hpp>
+
 class Editor;
 class ImGuiBackend;
 class PerformanceTracker;
@@ -42,7 +44,9 @@ private:
     std::unique_ptr<ParticleEditor> _particleEditor;
     std::shared_ptr<ImGuiBackend> _imguiBackend;
 
+    // Viewport variables
     ImTextureID _rendererOutputTextureId = {};
+    glm::vec2 _rendererOutputSize = {};
 
     std::unordered_map<std::string, bool> _openWindows;
 };

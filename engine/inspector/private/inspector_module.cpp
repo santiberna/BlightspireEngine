@@ -1,3 +1,5 @@
+#define IMGUI_DEFINE_MATH_OPERATORS
+
 #include "inspector_module.hpp"
 
 #include "editor.hpp"
@@ -33,6 +35,9 @@
 
 #include <spdlog/spdlog.h>
 #include <misc/cpp/imgui_stdlib.h>
+
+#include "graphics_resources.hpp"
+#include "resource_management/image_resource_manager.hpp"
 
 InspectorModule::InspectorModule() = default;
 
@@ -100,7 +105,16 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
     if (RendererModule* rendererModule = engine.TryGetModule<RendererModule>())
     {
         if (_imguiBackend)
+        {
+            const GPUImage* outputImage = rendererModule->GetRenderer()->GetContext()->Resources()->GetImageResourceManager().Access(rendererModule->GetRenderer()->GetOutputImage());
+
             _rendererOutputTextureId = _imguiBackend->GetTexture(rendererModule->GetRenderer()->GetOutputImage());
+
+            _rendererOutputSize = glm::vec2{
+                outputImage->width,
+                outputImage->height
+            };
+        }
     }
 
 
@@ -127,7 +141,23 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
     // Viewport window
     {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+        if (ImGui::Begin("Viewport"))
+        {
+            const ImVec2 availableRegion = ImGui::GetContentRegionAvail();
+            const glm::vec2 targetSize = _rendererOutputSize;
+            const float scale = std::min(availableRegion.x / targetSize.x, availableRegion.y / targetSize.y);
+            const ImVec2 size{ targetSize.x * scale, targetSize.y * scale };
 
+            // Centre it
+            ImGui::SetCursorPos(ImGui::GetCursorPos() + 
+                ImVec2{(availableRegion.x - size.x) * 0.5f, (availableRegion.y - size.y) * 0.5f });
+
+            ImGui::Image(_rendererOutputTextureId, size);
+
+        }
+        ImGui::End();
+        ImGui::PopStyleVar();
     }
 
     _performanceTracker->Update();

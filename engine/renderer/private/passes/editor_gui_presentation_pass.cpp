@@ -65,7 +65,7 @@ void EditorGUIPresentationPass::RecordCommands(vk::CommandBuffer commandBuffer, 
 	// Input image: transfer -> color attachment
 	{
 		util::InitializeImageMemoryBarrier(barriers[0], sceneImage->handle, sceneImage->format,
-			vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eColorAttachmentOptimal);
+			vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eShaderReadOnlyOptimal);
 
 		barriers[0].srcStageMask = vk::PipelineStageFlagBits2::eTransfer;
 

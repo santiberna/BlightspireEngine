@@ -45,7 +45,7 @@ void CameraResource::CreateDescriptorSetLayout(const std::shared_ptr<GraphicsCon
         .binding = 0,
         .descriptorType = vk::DescriptorType::eUniformBuffer,
         .descriptorCount = 1,
-        .stageFlags = vk::ShaderStageFlagBits::eAllGraphics | vk::ShaderStageFlagBits::eCompute,
+        .stageFlags = vk::ShaderStageFlagBits::eAll,
     };
 
     std::vector<vk::DescriptorSetLayoutBinding> bindings { descriptorSetBinding };

@@ -113,7 +113,7 @@ private:
 	static void Remove(State& state, bb::u32 id)
 	{
 		const auto it = std::find_if(state.slots.begin(), state.slots.end(), [id](const auto& slot)
-			{ return slot->id; });
+			{ return slot->id  == id; });
 
 		if (it != state.slots.end())
 		{

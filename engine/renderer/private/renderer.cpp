@@ -142,7 +142,7 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
     _debugPass = std::make_unique<DebugPass>(_context, *_swapChain, *_gBuffers, _fxaaTarget);
     _lightingPass = std::make_unique<LightingPass>(_context, _settings.data.lighting, *_gpuScene, *_gBuffers, _hdrTarget, _bloomTarget, *_bloomSettings, _ssaoTarget);
     _particlePass = std::make_unique<ParticlePass>(_context, _ecs, *_gBuffers, _hdrTarget, _bloomTarget, *_bloomSettings);
-    _editorGuiPresentationPass = std::make_unique<EditorGUIPresentationPass>(_context, *_swapChain, _fxaaTarget);
+    _editorGuiPresentationPass = std::make_unique<EditorGUIPresentationPass>(_context, *_swapChain);
     _presentationPass = std::make_unique<PresentationPass>(_context, *_swapChain, _fxaaTarget);
     _clusterGenerationPass = std::make_unique<ClusterGenerationPass>(_context, *_gBuffers, *_swapChain, *_gpuScene);
     _clusterLightCullingPass = std::make_unique<ClusterLightCullingPass>(_context, *_gpuScene, _gpuScene->GetClusterBuffer(), _gpuScene->GetGlobalIndexBuffer(), _gpuScene->GetClusterCullingBuffer(0), _gpuScene->GetClusterCullingBuffer(1));
@@ -318,10 +318,10 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
         .AddOutput(_gBuffers->Depth(), FrameGraphResourceType::eAttachment)
         .AddOutput(_fxaaTarget, FrameGraphResourceType::eAttachment);
 
-    FrameGraphNodeCreation editorGuiPass{ *_editorGuiPresentationPass };
-    editorGuiPass.SetName("Editor GUI presentation pass")
+    FrameGraphNodeCreation editorGuiPresentPass{ *_editorGuiPresentationPass };
+    editorGuiPresentPass.SetName("Editor GUI presentation pass")
         .SetDebugLabelColor(GetColor(ColorType::Pink))
-        .AddInput(_fxaaTarget, FrameGraphResourceType::eTexture | FrameGraphResourceType::eReference);
+        .AddInput(_fxaaTarget, FrameGraphResourceType::eTexture); // ImGui viewport in inspector module reads this as a texture on the editor pass
 
     FrameGraphNodeCreation presentationPass { *_presentationPass };
     presentationPass.SetName("Presentation pass")
@@ -368,7 +368,7 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
         .AddNode(uiPass)
 #if BB_DEVELOPMENT
         .AddNode(debugPass)
-        .AddNode(editorGuiPass)
+        .AddNode(editorGuiPresentPass)
 #else
         .AddNode(presentationPass)
 #endif

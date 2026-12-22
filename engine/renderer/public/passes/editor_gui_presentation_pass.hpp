@@ -9,11 +9,10 @@ class GraphicsContext;
 class EditorGUIPresentationPass final : public FrameGraphRenderPass
 {
 public:
-	EditorGUIPresentationPass(const std::shared_ptr<GraphicsContext>& context, const SwapChain& swapChain, ResourceHandle<GPUImage> sceneTarget);
+	EditorGUIPresentationPass(const std::shared_ptr<GraphicsContext>& context, const SwapChain& swapChain);
 	void RecordCommands(vk::CommandBuffer, [[maybe_unused]] bb::u32 frameInFlight, const RenderSceneDescription& Scene) final;
 
 private:
 	std::shared_ptr<GraphicsContext> _context;
 	const SwapChain& _swapChain;
-	ResourceHandle<GPUImage> _sceneTarget;
 };

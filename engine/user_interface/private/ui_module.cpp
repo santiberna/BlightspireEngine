@@ -37,6 +37,5 @@ void UIModule::Tick(Engine& engine)
 
 void UIModule::OnViewportResized(const ApplicationModule::ViewportResize& resize)
 {
-    _viewport->SetOffset(resize.topLeft);
-    _viewport->SetExtend(resize.size);
+    _viewport->Resize(resize.size);
 }

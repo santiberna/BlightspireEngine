@@ -40,6 +40,7 @@ public:
     bb::Flags<InputCaptureBits> ProcessInput(const SDL_Event& event);
 
 private:
+    void DrawViewport(Engine& engine);
     void UpdateViewportSize(Engine& engine, glm::uvec2 size);
     void RefreshViewportResources(RendererModule* rendererModule);
 
@@ -55,6 +56,10 @@ private:
     glm::uvec2 _candidateViewportRegionSize = {};
     glm::uvec2 _lastBroadcastedViewportRegionSize = {};
     float _resizeTimeout = {};
+
+    bool _viewportOwnsMouse = false;
+    bool _viewportOwnsKeyboard = false;
+    bool _viewportDragging = false;
 
     std::unordered_map<std::string, bool> _openWindows;
 };

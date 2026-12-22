@@ -1,6 +1,7 @@
 #pragma once
 #include "quad_draw_info.hpp"
 #include "ui_element.hpp"
+#include "ui_layout.hpp"
 
 #include <memory>
 #include <vector>
@@ -18,6 +19,10 @@ public:
     {
     }
 
+    NON_COPYABLE(Viewport);
+    NON_MOVABLE(Viewport);
+
+    void Resize(const glm::uvec2& extent);
     void Update(const InputManagers& inputManagers, UIInputContext& uiInputContext);
 
     /**
@@ -78,6 +83,7 @@ private:
 
     glm::uvec2 _extend;
     glm::uvec2 _offset;
+    UILayoutContext _layout = {};
 
     // if the viewport should be cleared after the update loop has ran.
     bool _clearAtEndOfFrame = false;

@@ -101,6 +101,11 @@ bool InputDeviceManager::IsMouseButtonReleased(MouseButton button) const
 void InputDeviceManager::SetMousePositionToAbsoluteMousePosition()
 {
     SDL_GetMouseState(&_mouse.positionX, &_mouse.positionY);
+    if (_mouseRemap.active)
+    {
+        _mouse.positionX = (_mouse.positionX - _mouseRemap.origin.x) * _mouseRemap.scale.x;
+        _mouse.positionY = (_mouse.positionY - _mouseRemap.origin.y) * _mouseRemap.scale.y;
+    }
 }
 
 void InputDeviceManager::GetMousePosition(bb::i32& x, bb::i32& y) const

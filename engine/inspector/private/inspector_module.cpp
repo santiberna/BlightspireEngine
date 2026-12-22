@@ -26,6 +26,7 @@
 #include "tonemapping_functions.hpp"
 #include "tracy/Tracy.hpp"
 #include "vulkan_context.hpp"
+#include "input/input_device_manager.hpp"
 
 #include "components/static_mesh_component.hpp"
 #include "components/wants_shadows_updated.hpp"
@@ -65,12 +66,12 @@ bb::Flags<InputCaptureBits> InspectorModule::ProcessInput(const SDL_Event& event
     auto& io = ImGui::GetIO();
     bb::Flags<InputCaptureBits> capture {};
 
-    if (io.WantCaptureKeyboard)
+    if (io.WantCaptureKeyboard && !_viewportOwnsKeyboard)
     {
         capture.set(InputCaptureBits::KEYBOARD);
     }
 
-    if (io.WantCaptureMouse)
+    if (io.WantCaptureMouse && !_viewportOwnsMouse)
     {
         capture.set(InputCaptureBits::MOUSE);
     }
@@ -89,6 +90,7 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad; // Enable Gamepad Controls
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigWindowsMoveFromTitleBarOnly = true;
 
     io.Fonts->AddFontFromFileTTF("assets/fonts/Roboto-Medium.ttf", 16.0f);
 
@@ -102,9 +104,7 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
         renderer.GetRenderer()->GetGBuffers());
 
     if (RendererModule* rendererModule = engine.TryGetModule<RendererModule>())
-    {
         RefreshViewportResources(rendererModule);
-    }
 
 
     _editor = std::make_unique<Editor>(ecs);
@@ -124,36 +124,18 @@ void InspectorModule::Shutdown(Engine& engine)
 
 void InspectorModule::Tick([[maybe_unused]] Engine& engine)
 {
+    if (ApplicationModule* appModule = engine.TryGetModule<ApplicationModule>())
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        if (appModule->GetMouseHidden())
+            io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+        else
+            io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+    }
+
     _imguiBackend->NewFrame();
     ImGui::NewFrame();
-
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
-    // Viewport window
-    {
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
-        if (ImGui::Begin("Viewport"))
-        {
-            const ImVec2 availableRegion = ImGui::GetContentRegionAvail();
-            const glm::vec2 targetSize = _rendererOutputSize;
-            const float scale = std::min(availableRegion.x / targetSize.x, availableRegion.y / targetSize.y);
-            const ImVec2 size{ targetSize.x * scale, targetSize.y * scale };
-
-            glm::uvec2 viewportSize = {
-                glm::max(glm::uvec2{0, 0}, glm::uvec2{size.x, size.y})
-            };
-
-            UpdateViewportSize(engine, viewportSize);
-
-            // Centre it
-            ImGui::SetCursorPos(ImGui::GetCursorPos() + 
-                ImVec2{(availableRegion.x - size.x) * 0.5f, (availableRegion.y - size.y) * 0.5f });
-
-            ImGui::Image(_rendererOutputTextureId, size);
-
-        }
-        ImGui::End();
-        ImGui::PopStyleVar();
-    }
 
     _performanceTracker->Update();
 
@@ -268,6 +250,8 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
         ImGui::EndMainMenuBar();
     }
 
+    DrawViewport(engine);
+
     if (_openWindows["Hierarchy"])
     {
         _editor->DrawHierarchy();
@@ -349,6 +333,77 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
         ZoneNamedN(zz, "ImGui Render", true);
         ImGui::Render();
     }
+}
+
+void InspectorModule::DrawViewport(Engine& engine)
+{
+    ApplicationModule* appModule = engine.TryGetModule<ApplicationModule>();
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+    const bool visible = ImGui::Begin("Viewport", nullptr,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs);
+
+
+    if (visible)
+    {
+        const ImVec2 availableRegion = ImGui::GetContentRegionAvail();
+        const glm::vec2 targetSize = _rendererOutputSize;
+        const float scale = std::min(availableRegion.x / targetSize.x, availableRegion.y / targetSize.y);
+        const ImVec2 size{ targetSize.x * scale, targetSize.y * scale };
+
+        glm::uvec2 viewportSize = {
+            glm::max(glm::uvec2{ 0, 0 }, glm::uvec2{ size.x, size.y })
+        };
+
+        UpdateViewportSize(engine, viewportSize);
+
+        // Centre it
+        //ImGui::SetCursorPos(ImGui::GetCursorPos() +
+        //    ImVec2{ (availableRegion.x - size.x) * 0.5f, (availableRegion.y - size.y) * 0.5f });
+
+        ImGui::Image(_rendererOutputTextureId, size);
+
+        const ImVec2 imageMin = ImGui::GetItemRectMin();
+        const ImVec2 imageSize = ImGui::GetItemRectSize();
+
+        const bool hovered = ImGui::IsItemHovered();
+        const bool anyClick = ImGui::IsMouseClicked(ImGuiMouseButton_Left)
+            || ImGui::IsMouseClicked(ImGuiMouseButton_Right)
+            || ImGui::IsMouseClicked(ImGuiMouseButton_Middle);
+
+        if (hovered && anyClick)
+            _viewportDragging = true;
+
+        if (!ImGui::IsAnyMouseDown())
+            _viewportDragging = false;
+
+        _viewportOwnsMouse = _viewportDragging || (hovered && !ImGui::IsAnyItemActive());
+        _viewportOwnsKeyboard = ImGui::IsWindowFocused();
+
+        if (imageSize.x > 0.0f && imageSize.y > 0.0f)
+        {
+            if (appModule)
+            {
+                appModule->GetInputDeviceManager().SetMouseRemap(
+                    {
+                        .active = true,
+                        .origin = { imageMin.x, imageMin.y },
+                        .scale = glm::vec2{ 1.0f }
+                    });
+            }
+        }
+    }
+    else
+    {
+        _viewportOwnsMouse = false;
+        _viewportOwnsKeyboard = false;
+        _viewportDragging = false;
+        if (appModule)
+            appModule->GetInputDeviceManager().SetMouseRemap({});
+
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
 }
 
 void InspectorModule::UpdateViewportSize(Engine& engine, glm::uvec2 size)

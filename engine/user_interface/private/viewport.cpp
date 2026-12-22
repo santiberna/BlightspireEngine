@@ -4,6 +4,23 @@
 #include <ranges>
 
 float Viewport::_uiScaleMultiplier = 0.5f;
+
+void Viewport::Resize(const glm::uvec2& extent)
+{
+    if (extent.x == 0 || extent.y == 0)
+        return;
+
+    _extend = extent;
+    _layout.extent = glm::vec2(extent);
+    _layout.scale = CalculateScaleMultiplierFromVerticalResolution(static_cast<float>(extent.y));
+    _uiScaleMultiplier = _layout.scale;
+
+    for (const auto& root : _baseElements)
+    {
+        root->SetAbsoluteTransform(root->GetAbsoluteLocation(), glm::vec2(extent));
+    }
+}
+
 void Viewport::Update(const InputManagers& inputManagers, UIInputContext& inputContext)
 {
     for (bb::i32 i = _baseElements.size() - 1; i >= 0; --i)

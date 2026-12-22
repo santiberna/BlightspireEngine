@@ -11,6 +11,7 @@
 #include <vector>
 
 class UIInputContext;
+struct UILayoutContext;
 struct InputManagers;
 
 /**
@@ -81,8 +82,13 @@ public:
     //  warning: does not update the local transform!
     void SetAbsoluteTransform(const glm::vec2& location, const glm::vec2& scale, bool updateChildren = true) noexcept;
 
+    void SetLayoutContext(const UILayoutContext* context) noexcept;
+
 protected:
     void ChildrenSubmitDrawInfo([[maybe_unused]] std::vector<QuadDrawInfo>& drawList) const;
+
+private:
+    float LayoutScale() const noexcept;
 
 private:
     // Steam deck verification requires 9px minimum, but recommends 12px
@@ -95,6 +101,10 @@ private:
     glm::vec2 _absoluteScale {};
 
     glm::mat4 _preTransformationMatrix = glm::mat4(1);
+
+    glm::vec2 _authoredLocation = {}; // as passed to SetLocation, in reference units
+    glm::vec2 _authoredScale = {};
+    const UILayoutContext* _layout = nullptr; // Owned by viewport, set when attached
 
     std::vector<std::shared_ptr<UIElement>> _children {};
 };

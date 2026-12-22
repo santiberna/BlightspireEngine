@@ -14,6 +14,7 @@ class Editor;
 class ImGuiBackend;
 class PerformanceTracker;
 class ParticleEditor;
+class RendererModule;
 
 union SDL_Event;
 
@@ -39,6 +40,10 @@ public:
     bb::Flags<InputCaptureBits> ProcessInput(const SDL_Event& event);
 
 private:
+    void UpdateViewportSize(Engine& engine, glm::uvec2 size);
+    void RefreshViewportResources(RendererModule* rendererModule);
+
+private:
     std::unique_ptr<Editor> _editor;
     std::unique_ptr<PerformanceTracker> _performanceTracker;
     std::unique_ptr<ParticleEditor> _particleEditor;
@@ -47,6 +52,9 @@ private:
     // Viewport variables
     ImTextureID _rendererOutputTextureId = {};
     glm::vec2 _rendererOutputSize = {};
+    glm::uvec2 _candidateViewportRegionSize = {};
+    glm::uvec2 _lastBroadcastedViewportRegionSize = {};
+    float _resizeTimeout = {};
 
     std::unordered_map<std::string, bool> _openWindows;
 };

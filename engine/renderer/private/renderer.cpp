@@ -424,10 +424,19 @@ std::vector<ResourceHandle<GPUModel>> Renderer::LoadModels(const std::vector<CPU
     return gpuModels;
 }
 
+
+
 void Renderer::FlushCommands()
 {
     vk::Device device = _context->GetVulkanContext()->Device();
     device.waitIdle();
+}
+
+void Renderer::ResizeViewport(glm::uvec2 size)
+{
+    FlushCommands();
+    _uiPass->SetProjectionMatrix(static_cast<glm::vec2>(size), glm::vec2{0});
+    Viewport::SetScaleMultiplier(Viewport::CalculateScaleMultiplierFromVerticalResolution(size.y));
 }
 
 Renderer::~Renderer()

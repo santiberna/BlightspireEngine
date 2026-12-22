@@ -80,7 +80,6 @@ bb::Flags<InputCaptureBits> InspectorModule::ProcessInput(const SDL_Event& event
 
 ModuleTickOrder InspectorModule::Init(Engine& engine)
 {
-
     ImGui::CreateContext();
     ImPlot::CreateContext();
 
@@ -104,17 +103,7 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
 
     if (RendererModule* rendererModule = engine.TryGetModule<RendererModule>())
     {
-        if (_imguiBackend)
-        {
-            const GPUImage* outputImage = rendererModule->GetRenderer()->GetContext()->Resources()->GetImageResourceManager().Access(rendererModule->GetRenderer()->GetOutputImage());
-
-            _rendererOutputTextureId = _imguiBackend->GetTexture(rendererModule->GetRenderer()->GetOutputImage());
-
-            _rendererOutputSize = glm::vec2{
-                outputImage->width,
-                outputImage->height
-            };
-        }
+        RefreshViewportResources(rendererModule);
     }
 
 
@@ -148,6 +137,12 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
             const glm::vec2 targetSize = _rendererOutputSize;
             const float scale = std::min(availableRegion.x / targetSize.x, availableRegion.y / targetSize.y);
             const ImVec2 size{ targetSize.x * scale, targetSize.y * scale };
+
+            glm::uvec2 viewportSize = {
+                glm::max(glm::uvec2{0, 0}, glm::uvec2{size.x, size.y})
+            };
+
+            UpdateViewportSize(engine, viewportSize);
 
             // Centre it
             ImGui::SetCursorPos(ImGui::GetCursorPos() + 
@@ -355,6 +350,55 @@ void InspectorModule::Tick([[maybe_unused]] Engine& engine)
         ImGui::Render();
     }
 }
+
+void InspectorModule::UpdateViewportSize(Engine& engine, glm::uvec2 size)
+{
+    if (size.x == 0 || size.y == 0)
+        return;
+
+    if (size != _candidateViewportRegionSize)
+    {
+        _candidateViewportRegionSize = size;
+        _resizeTimeout = 0.2f;
+    }
+    else
+        _resizeTimeout -= ImGui::GetIO().DeltaTime;
+
+    const bool settled = _resizeTimeout <= 0.0f && !ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    if (settled && _lastBroadcastedViewportRegionSize != _candidateViewportRegionSize)
+    {
+        if (ApplicationModule* applicationModule = engine.TryGetModule<ApplicationModule>())
+        {
+            _lastBroadcastedViewportRegionSize = _candidateViewportRegionSize;
+
+            glm::uvec2 topLeftPosition = glm::uvec2(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y);
+
+            ApplicationModule::ViewportResize viewportResizeArg{
+                .topLeft = topLeftPosition,
+                .size = _lastBroadcastedViewportRegionSize
+            };
+
+            applicationModule->_onViewportResized.Broadcast(viewportResizeArg);
+            RefreshViewportResources(engine.TryGetModule<RendererModule>());
+        }
+    }
+}
+
+void InspectorModule::RefreshViewportResources(RendererModule* rendererModule)
+{
+    if (_imguiBackend && rendererModule)
+    {
+        const GPUImage* outputImage = rendererModule->GetRenderer()->GetContext()->Resources()->GetImageResourceManager().Access(rendererModule->GetRenderer()->GetOutputImage());
+
+        _rendererOutputTextureId = _imguiBackend->GetTexture(rendererModule->GetRenderer()->GetOutputImage());
+
+        _rendererOutputSize = glm::vec2{
+            outputImage->width,
+            outputImage->height
+        };
+    }
+}
+
 
 void DrawRenderStats(Engine& engine)
 {

@@ -5,6 +5,8 @@
 #include <memory>
 #include <string>
 
+#include "multicast_delegate.hpp"
+
 class InputDeviceManager;
 class ActionManager;
 
@@ -30,6 +32,23 @@ public:
 
     [[nodiscard]] glm::uvec2 DisplaySize() const;
     [[nodiscard]] bool isMinimized() const;
+
+    struct WindowResize
+    {
+        glm::uvec2 size;
+    };
+
+    struct ViewportResize
+    {
+        glm::uvec2 topLeft;
+        glm::uvec2 size;
+    };
+
+    // called when the OS window is resized
+    MulticastDelegate<const WindowResize&> _onWindowResized; 
+    // Called when the viewport is resized, equivalent to _onWindowResized on distribution builds
+    // In editor builds this will be broadcast by the InspectorModule::UpdateViewportSize method
+    MulticastDelegate<const ViewportResize&> _onViewportResized;
 
 private:
     std::unique_ptr<InputDeviceManager> _inputDeviceManager {};

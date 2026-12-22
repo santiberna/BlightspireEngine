@@ -15,6 +15,8 @@
 
 #include <tracy/TracyVulkan.hpp>
 
+#include "multicast_delegate.hpp"
+
 class BuildHzbPass;
 class GenerateDrawsPass;
 class UIModule;
@@ -75,11 +77,14 @@ public:
     GPUScene& GetGPUScene() { return *_gpuScene; }
 
     void FlushCommands();
+    void ResizeViewport(glm::uvec2 size);
 
     Settings& GetSettingsData() { return _settings.data; };
     DataStore<Settings>& GetSettings() { return _settings; }
 
     ResourceHandle<GPUImage> GetOutputImage() const { return _rendererOutputImage; }
+
+    MulticastDelegate<bb::u32, bb::u32> _onRendererOutputResized;
 
 private:
     friend class RendererModule;

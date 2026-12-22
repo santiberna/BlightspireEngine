@@ -4,6 +4,9 @@
 #include <glm/vec2.hpp>
 #include <memory>
 #include <string>
+#include <bitset>
+#include <unordered_set>
+#include <SDL3/SDL_keycode.h>
 
 #include "multicast_delegate.hpp"
 
@@ -54,6 +57,9 @@ private:
     std::unique_ptr<InputDeviceManager> _inputDeviceManager {};
     std::unique_ptr<ActionManager> _actionManager {};
     SDL_Window* _window = nullptr;
+
+    std::bitset<8> _mouseButtonsOwnedByGame{};
+    std::unordered_set<SDL_Keycode> _keysOwnedByGame{};
 
     std::string _windowName = "Blightspire";
     bool _isFullscreen = true;

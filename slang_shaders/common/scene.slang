@@ -29,54 +29,54 @@ public struct Camera
 
 public struct DirectionalLight
 {
-    float4x4 lightVP;
-    float4x4 depthBiasMVP;
+    public float4x4 lightVP;
+    public float4x4 depthBiasMVP;
 
-    float4 direction;
-    float4 color;
-    float poissonWorldOffset;
-    float poissonConstant;
+    public float4 direction;
+    public float4 color;
+    public float poissonWorldOffset;
+    public float poissonConstant;
 };
 
 public struct PointLight
 {
-    float3 position;
-    float range;
-    float3 color;
-    float intensity;
+    public float3 position;
+    public float range;
+    public float3 color;
+    public float intensity;
 };
 
 public struct PointLightArray
 {
-    PointLight lights[MAX_POINT_LIGHTS];
-    uint count;
+    public PointLight lights[MAX_POINT_LIGHTS];
+    public uint count;
 };
 
 public struct Decal
 {
-    float4x4 invModel;
-    float3 orientation;
-    uint albedoIndex;
+    public float4x4 invModel;
+    public float3 orientation;
+    public uint albedoIndex;
 };
 
 public struct DecalArray
 {
-    Decal decals[MAX_DECALS];
-    uint count;
+    public Decal decals[MAX_DECALS];
+    public uint count;
 };
 
 public struct Scene
 {
-    DirectionalLight directionalLight;
+    public DirectionalLight directionalLight;
 
-    uint irradianceIndex;
-    uint prefilterIndex;
-    uint brdfLUTIndex;
-    uint staticShadowMapIndex;
+    public uint irradianceIndex;
+    public uint prefilterIndex;
+    public uint brdfLUTIndex;
+    public uint staticShadowMapIndex;
 
-    uint dynamicShadowMapIndex;
-    float fogDensity;
-    float3 fogColor;
+    public uint dynamicShadowMapIndex;
+    public float fogDensity;
+    public float3 fogColor;
 };
 
 public struct Instance
@@ -90,7 +90,7 @@ public struct Instance
     public float padding[3]; // TODO: Remove? Improve?
 };
 
-static const float2 poissonDisk[16] = float2[](
+public static const float2 poissonDisk[16] = float2[](
     float2(-0.94201624, -0.39906216),
     float2(0.94558609, -0.76890725),
     float2(-0.094184101, -0.92938870),
@@ -109,14 +109,14 @@ static const float2 poissonDisk[16] = float2[](
     float2(0.14383161, -0.14100790)
 );
 
-float randomIndex(float3 seed, int i)
+public float randomIndex(float3 seed, int i)
 {
     float4 seed4 = float4(seed, i);
     float dot_product = dot(seed4, float4(12.9898, 78.233, 45.164, 94.673));
     return fract(sin(dot_product) * 43758.5453);
 }
 
-float3 ReconstructViewPosition(in float depth, in float2 screenUv, in float4x4 invProj)
+public float3 ReconstructViewPosition(in float depth, in float2 screenUv, in float4x4 invProj)
 {
     float2 ndc = screenUv * 2.0 - 1.0;
     float4 clipSpacePos = float4(ndc, depth, 1.0);
@@ -126,7 +126,7 @@ float3 ReconstructViewPosition(in float depth, in float2 screenUv, in float4x4 i
     return viewSpacePos.xyz;
 }
 
-float3 ReconstructWorldPosition(in float depth, in float2 screenUv, in float4x4 invVP)
+public float3 ReconstructWorldPosition(in float depth, in float2 screenUv, in float4x4 invVP)
 {
     float2 ndc = screenUv * 2.0 - 1.0;
     float4 clipSpacePos = float4(ndc, depth, 1.0);

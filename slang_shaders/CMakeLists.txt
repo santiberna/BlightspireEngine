@@ -93,7 +93,6 @@ foreach (SHADER ${SLANG_SHADERS})
         continue()
     endif()
 
-
     add_custom_command(
         OUTPUT "${SHADER_SPV}"
         COMMAND

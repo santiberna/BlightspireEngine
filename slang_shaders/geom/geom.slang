@@ -67,12 +67,11 @@ struct VSOutput
     [vk::location(6)] float3 N;
 };
 
-struct FSOut
+struct FSOutput
 {
     float4 albedoRM : SV_Target0; // RGB: Albedo, A: Roughness Metallic
     float4 normal : SV_Target1;   // RG:  Normal
 }
-
 
 float3x3 Adjoint(in float4x4 m)
 {
@@ -123,9 +122,9 @@ VSOutput main_vert(VSInput input)
 }
 
 [shader("fragment")]
-FSOut main_frag(VSOutput input)
+FSOutput main_frag(VSOutput input)
 {
-    FSOut output;
+    FSOutput output;
 
     uint actualDrawID;
 

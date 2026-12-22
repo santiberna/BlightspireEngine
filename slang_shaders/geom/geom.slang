@@ -1,4 +1,3 @@
-
 import common.scene;
 import common.bindless;
 import common.octahedron;
@@ -190,11 +189,11 @@ FSOut main_frag(VSOutput input)
     if (material.useNormalMap)
     {
         normal = normalSample.xyz * 2.0 - 1.0;
-        normal = normalize(mul(float3x3(input.T, input.B, input.N), normal)) * material.normalScale;
+        normal = normalize(mul(normal, float3x3(input.T, input.B, input.N))) * material.normalScale;
     }
 
-    output.albedoRM = float4(albedoSample.rgb, 0.0);//scene::EncodeRM(clamp(mrSample.g, 0.0, 1.0), clamp(mrSample.b, 0.0, 1.0)));
-    output.normal = float4(0.0);//float4(OctEncode(normal), 0.0, 0.0);
+    output.albedoRM = float4(albedoSample.rgb, scene::EncodeRM(clamp(mrSample.g, 0.0, 1.0), clamp(mrSample.b, 0.0, 1.0)));
+    output.normal = float4(OctEncode(normal), 0.0, 0.0);
 
     return output;
 }

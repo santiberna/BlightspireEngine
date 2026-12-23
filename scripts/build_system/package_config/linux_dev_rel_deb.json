@@ -6,7 +6,10 @@
   "assets": [
     "assets",
     "shaders/bin",
-    "game",
+    {
+      "src": "games/blightspire/scripts",
+      "dst": "game"
+    },
     "content"
   ],
   "files": [
@@ -14,6 +17,10 @@
     "build/WSL-RelWithDebInfo/libfmodL.so.14",
     "build/WSL-RelWithDebInfo/libfmodstudioL.so.14",
     "steam_appid.txt",
+    {
+      "src": "build/win64-debug/game/engine_api.wren",
+      "dst": "game"
+    },
     "version.txt"
   ]
 }

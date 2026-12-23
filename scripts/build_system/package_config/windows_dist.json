@@ -6,13 +6,21 @@
   "assets": [
     "assets",
     "shaders/bin",
-    "game",
+    "slang_shaders/bin",
+    {
+      "src": "games/blightspire/scripts",
+      "dst": "game"
+    },
     "content"
   ],
   "files": [
     "build/Win64-Distribution/steam_api64.dll",
     "build/Win64-Distribution/fmod.dll",
     "build/Win64-Distribution/fmodstudio.dll",
+    {
+      "src": "games/blightspire/scripts/engine_api.wren",
+      "dst": "game"
+    },
     "version.txt"
   ]
 }

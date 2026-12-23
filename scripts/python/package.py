@@ -7,14 +7,13 @@ import stat
 import zipfile
 
 
-def zip_directories(output_zip, directories):
+def zip_directories(output_zip, base_dir, directories):
     with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
         for dir_path in directories:
-            for root, _, files in os.walk(dir_path):
+            for root, _, files in os.walk(os.path.join(base_dir, dir_path)):
                 for file in files:
                     abs_path = os.path.join(root, file)
-                    arc_path = os.path.relpath(abs_path, start=os.path.commonpath(directories))
-                    zipf.write(abs_path, arc_path)
+                    zipf.write(abs_path, os.path.relpath(abs_path, start=base_dir))
 
 
 def copy_dir(src_dir, dst_dir):
@@ -49,17 +48,27 @@ def package_dir(config_path, useDistribution):
     for executable in config_data['executables']:
         copy_file(executable, output_dir)
 
-    for dir in config_data['assets']:
-        copy_dir(dir, output_dir + "/" + dir)
+    for asset in config_data['assets']:
+        if isinstance(asset, str):
+            src, dst = asset, asset
+        else:
+            src, dst = asset['src'], asset['dst']
+        copy_dir(src, output_dir + "/" + dst)
 
     for file in config_data['files']:
-        copy_file(file, output_dir)
+        if isinstance(file, str):
+            copy_file(file, output_dir)
+        else:
+            dst = os.path.join(output_dir, file['dst'])
+            os.makedirs(dst, exist_ok=True)
+            copy_file(file['src'], dst)
 
     if useDistribution:
-        zip_directories(output_dir + "/data.bin", ["assets", "game", "shaders"])
+        zip_directories(output_dir + "/data.bin", output_dir, ["assets", "game", "shaders", "slang_shaders"])
         shutil.rmtree(output_dir + "/assets")
         shutil.rmtree(output_dir + "/game")
         shutil.rmtree(output_dir + "/shaders")
+        shutil.rmtree(output_dir + "/slang_shaders")
 
 
 def main():

@@ -165,6 +165,11 @@ void fileIO::Init(bool useStandard)
     {
         spdlog::error("Failed mounting PhysFS!\n{}", PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
     }
+
+    if (!PhysFS::mount("games/blightspire/scripts", "game", true))
+    {
+        spdlog::error("Failed mounting PhysFS!\n{}");
+    }
 }
 void fileIO::Deinit()
 {

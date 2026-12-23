@@ -50,35 +50,17 @@ add_subdirectory(external)
 # Add engine library
 add_subdirectory(engine)
 
-set(APP_ICON_RESOURCE_WINDOWS "${CMAKE_CURRENT_SOURCE_DIR}/icon.rc")
-if (EXISTS "${APP_ICON_RESOURCE_WINDOWS}")
-    message(STATUS "App icon resource found")
-else ()
-    unset(APP_ICON_RESOURCE_WINDOWS)
-    message(STATUS "App icon resource not found!")
-endif ()
-
-# Add executable with settings based on configuration used
-if (NOT BB_DEVELOPMENT AND WIN32)
-    add_executable(Blightspire WIN32 "engine/main.cpp" ${APP_ICON_RESOURCE_WINDOWS})
-else ()
-    add_executable(Blightspire "engine/main.cpp")
-endif ()
-
-target_link_libraries(Blightspire
-    PRIVATE CompilerFlags
-    PRIVATE Engine
-)
-
 ### SHADERS COMPILE STEP ###
 if (COMPILE_SHADERS)
     message(STATUS "### GLSL shaders will be compiled on build")
     add_subdirectory(shaders)
-    add_dependencies(Blightspire Shaders)
 endif ()
 
 if (COMPILE_SHADERS)
     message(STATUS "### Slang shaders will be compiled on build")
     add_subdirectory(slang_shaders)
-    add_dependencies(Blightspire SlangShaders)
 endif ()
+
+### GAMES ###
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+add_subdirectory(games/blightspire)

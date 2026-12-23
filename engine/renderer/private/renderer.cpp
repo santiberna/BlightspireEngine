@@ -435,8 +435,12 @@ void Renderer::FlushCommands()
 void Renderer::ResizeViewport(glm::uvec2 size)
 {
     FlushCommands();
+
     _uiPass->SetProjectionMatrix(static_cast<glm::vec2>(size), glm::vec2{0});
     Viewport::SetScaleMultiplier(Viewport::CalculateScaleMultiplierFromVerticalResolution(size.y));
+
+    // Rebuild the resources and framegraph here. Some renderpasses consume images so a full rebuld is necessary
+    // Hopefully change this behavior in the future to something more flexible and clean.
 }
 
 Renderer::~Renderer()

@@ -36,6 +36,7 @@
 
 #include <spdlog/spdlog.h>
 #include <misc/cpp/imgui_stdlib.h>
+#include <filesystem>
 
 #include "graphics_resources.hpp"
 #include "resource_management/image_resource_manager.hpp"
@@ -106,10 +107,19 @@ ModuleTickOrder InspectorModule::Init(Engine& engine)
     if (RendererModule* rendererModule = engine.TryGetModule<RendererModule>())
         RefreshViewportResources(rendererModule);
 
-
     _editor = std::make_unique<Editor>(ecs);
     _performanceTracker = std::make_unique<PerformanceTracker>();
     _particleEditor = std::make_unique<ParticleEditor>(engine.GetModule<ParticleModule>(), ecs);
+
+    // Load imgui template layout if none exists
+    const std::string templateLayoutPath = "imgui_template_layout.ini";
+    const std::string userPath = io.IniFilename;
+
+    if (!std::filesystem::exists(userPath))
+    {
+        ImGui::LoadIniSettingsFromDisk(templateLayoutPath.c_str());
+        ImGui::SaveIniSettingsToDisk(userPath.c_str());
+    }
 
     return ModuleTickOrder::ePostTick;
 }

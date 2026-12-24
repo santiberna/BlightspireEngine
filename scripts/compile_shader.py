@@ -2,6 +2,7 @@ import argparse
 import os
 import subprocess
 import sys
+import re
 from pathlib import Path
 
 
@@ -23,22 +24,23 @@ def main():
     # Read dependencies
     dep_content = Path(args.dep_file).read_text().strip()
 
-    # Split dependencies and remove the first two entries:
-    # 1. Shader module path
-    # 2. Source Slang file
-    dependencies = dep_content.split()
-    dependencies = dependencies[2:]
+    # Undo escaping performed in the dependency file (single pass: \\ -> \, \: -> :, "\ " -> space)
+    dep_content = re.sub(r"\\([\\: ])", r"\1", dep_content)
+
+    # Format is "<target>: <source> <dep1> <dep2> ..."
+    _, _, deps_text = dep_content.partition(": ")
+
+    # Split only on whitespace that is followed by the start of a new path
+    # (optional drive letter + slash), so spaces inside a path survive.
+    dependencies = re.split(r"\s+(?=(?:[A-Za-z]:)?[\\/])", deps_text.strip())
+
+    # Drop the first entry, which is the source .slang file itself
+    dependencies = dependencies[1:]
 
     module_dependencies = []
 
     for dependency in dependencies:
-        # Undo escaping performed in the dependency file
-        dependency = dependency.replace("\\\\", "\\")
-        dependency = dependency.replace("\\:", ":")
-
-        # Compute path relative to SHADER_DIR
         shader_rel = os.path.relpath(dependency, args.shader_dir)
-
         module_dependencies.append(
             str(Path(args.shader_module_dir) / f"{shader_rel}-module")
         )

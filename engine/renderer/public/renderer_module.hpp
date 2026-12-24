@@ -2,6 +2,8 @@
 
 #include "module_interface.hpp"
 #include "resources/model.hpp"
+#include "multicast_delegate.hpp"
+#include "application_module.hpp"
 
 #include <memory>
 
@@ -28,6 +30,10 @@ public:
 
     std::shared_ptr<Renderer> GetRenderer() { return _renderer; }
     std::shared_ptr<GraphicsContext> GetGraphicsContext() { return _context; }
+
+    void OnViewportResized(const ApplicationModule::ViewportResize& resize);
+    MulticastDelegate<const ApplicationModule::ViewportResize&>::Connection _onViewportResizedSubscription;
+
 
 private:
     std::shared_ptr<GraphicsContext> _context;

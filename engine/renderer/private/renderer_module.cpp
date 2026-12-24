@@ -30,6 +30,9 @@ ModuleTickOrder RendererModule::Init(Engine& engine)
 
     ecs.AddSystem<AnimationSystem>();
 
+    if (ApplicationModule* applicationModule = engine.TryGetModule<ApplicationModule>())
+        _onViewportResizedSubscription = applicationModule->_onViewportResized.Add(this, &RendererModule::OnViewportResized);
+
     return ModuleTickOrder::eRender;
 }
 
@@ -54,4 +57,10 @@ std::vector<ResourceHandle<GPUModel>> RendererModule::LoadModels(const std::vect
     _renderer->UpdateBindless();
 
     return result;
+}
+
+void RendererModule::OnViewportResized(const ApplicationModule::ViewportResize& resize)
+{
+    if (_renderer)
+        _renderer->ResizeViewport(resize.size);
 }

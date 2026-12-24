@@ -5,6 +5,7 @@
 #include "input_codes/keys.hpp"
 #include "input_codes/mousebuttons.hpp"
 #include <unordered_map>
+#include <glm/vec2.hpp>
 
 union SDL_Event;
 
@@ -38,6 +39,14 @@ public:
     [[nodiscard]] virtual GamepadType GetGamepadType() const = 0;
     float ClampGamepadAxisDeadzone(float input) const;
 
+    struct MouseRemap
+    {
+        bool active = false;
+        glm::vec2 origin{ 0.f };
+        glm::vec2 scale{ 1.f };
+    };
+    void SetMouseRemap(const MouseRemap& remap) { _mouseRemap = remap; }
+
 protected:
     template <typename T>
     struct InputDevice
@@ -57,6 +66,8 @@ private:
     {
         float positionX {}, positionY {};
     } _mouse {};
+
+    MouseRemap _mouseRemap{};
 
     InputDevice<KeyboardCode> _keyboard {};
 };

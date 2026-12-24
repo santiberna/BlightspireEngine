@@ -15,6 +15,8 @@
 
 #include <tracy/TracyVulkan.hpp>
 
+#include "multicast_delegate.hpp"
+
 class BuildHzbPass;
 class GenerateDrawsPass;
 class UIModule;
@@ -35,6 +37,7 @@ class ClusterGenerationPass;
 class ClusterLightCullingPass;
 class IBLPass;
 class ParticlePass;
+class EditorGUIPresentationPass;
 class PresentationPass;
 class SwapChain;
 class GBuffers;
@@ -74,9 +77,14 @@ public:
     GPUScene& GetGPUScene() { return *_gpuScene; }
 
     void FlushCommands();
+    void ResizeViewport(glm::uvec2 size);
 
     Settings& GetSettingsData() { return _settings.data; };
     DataStore<Settings>& GetSettings() { return _settings; }
+
+    ResourceHandle<GPUImage> GetOutputImage() const { return _rendererOutputImage; }
+
+    MulticastDelegate<bb::u32, bb::u32> _onRendererOutputResized;
 
 private:
     friend class RendererModule;
@@ -109,6 +117,7 @@ private:
     std::unique_ptr<IBLPass> _iblPass;
     std::unique_ptr<ParticlePass> _particlePass;
     std::unique_ptr<SSAOPass> _ssaoPass;
+    std::unique_ptr<EditorGUIPresentationPass> _editorGuiPresentationPass;
     std::unique_ptr<PresentationPass> _presentationPass;
     std::unique_ptr<ClusterGenerationPass> _clusterGenerationPass;
     std::unique_ptr<ClusterLightCullingPass> _clusterLightCullingPass;
@@ -121,6 +130,8 @@ private:
     ResourceHandle<GPUImage> _fxaaTarget;
 
     ResourceHandle<bb::Sampler> _bloomSampler;
+
+    ResourceHandle<GPUImage> _rendererOutputImage;
 
     std::unique_ptr<FrameGraph> _frameGraph;
     std::unique_ptr<SwapChain> _swapChain;
@@ -153,4 +164,6 @@ private:
     void InitializeSSAOTarget();
     void LoadEnvironmentMap();
     void UpdateBindless();
+
+    void SetOutputImage(ResourceHandle<GPUImage> image) { _rendererOutputImage = image; }
 };

@@ -14,7 +14,6 @@
 #include "vulkan_helper.hpp"
 
 #include <array>
-#include <imgui_impl_vulkan.h>
 #include <vector>
 
 DebugPass::DebugPass(const std::shared_ptr<GraphicsContext>& context, const SwapChain& swapChain, const GBuffers& gBuffers, ResourceHandle<GPUImage> attachment)
@@ -92,8 +91,6 @@ void DebugPass::RecordCommands(vk::CommandBuffer commandBuffer, bb::u32 currentF
     commandBuffer.draw(vertexCount, 1, 0, 0);
 
     _context->GetDrawStats().Draw(vertexCount);
-
-    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
 
     commandBuffer.endRenderingKHR();
 

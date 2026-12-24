@@ -23,7 +23,7 @@ ImGuiBackend::ImGuiBackend(const std::shared_ptr<GraphicsContext>& context, cons
 
     vk::Format swapChainFormat = swapChain.GetFormat();
     pipelineRenderingCreateInfoKhr.pColorAttachmentFormats = &swapChainFormat;
-    pipelineRenderingCreateInfoKhr.depthAttachmentFormat = gbuffers.DepthFormat();
+    pipelineRenderingCreateInfoKhr.depthAttachmentFormat = vk::Format::eUndefined;
 
     auto vkContext { _context->GetVulkanContext() };
 

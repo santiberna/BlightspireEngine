@@ -1,14 +1,19 @@
 #include "ui_element.hpp"
 #include "ui_input.hpp"
 #include "viewport.hpp"
+#include "ui_layout.hpp"
 
 void UIElement::SetLocation(const glm::vec2& location) noexcept
 {
-    _relativeLocation = location * Viewport::GetScaleMultipler();
+    _authoredLocation = location;
+    _relativeLocation = location * LayoutScale();
+    //_relativeLocation = location * Viewport::GetScaleMultipler();
 }
 void UIElement::SetScale(const glm::vec2& scale) noexcept
 {
-    _relativeScale = scale * Viewport::GetScaleMultipler();
+    _authoredScale = scale;
+    _relativeScale = scale * LayoutScale();
+    //_relativeScale = scale * Viewport::GetScaleMultipler();
 }
 void UIElement::Update(const InputManagers& inputManagers, UIInputContext& uiInputContext)
 {
@@ -42,8 +47,12 @@ void UIElement::Update(const InputManagers& inputManagers, UIInputContext& uiInp
 
 void UIElement::UpdateAllChildrenAbsoluteTransform()
 {
+    const float scale = LayoutScale();
     for (const auto& child : _children)
     {
+        child->_relativeLocation = child->_authoredLocation * scale;
+        child->_relativeScale = child->_authoredScale * scale;
+
         glm::vec2 childRelativeLocation = child->GetRelativeLocation();
         glm::vec2 newChildLocation;
         glm::vec2 newChildScale = child->GetRelativeScale();
@@ -96,10 +105,25 @@ void UIElement::SetAbsoluteTransform(const glm::vec2& location, const glm::vec2&
         UpdateAllChildrenAbsoluteTransform();
     }
 }
+
+void UIElement::SetLayoutContext(const UILayoutContext* context) noexcept
+{
+    _layout = context;
+    for (const auto& child : _children)
+    {
+        child->SetLayoutContext(context);
+    }
+}
+
 void UIElement::ChildrenSubmitDrawInfo(std::vector<QuadDrawInfo>& drawList) const
 {
     for (const auto& child : _children)
     {
         child->SubmitDrawInfo(drawList);
     }
+}
+
+float UIElement::LayoutScale() const noexcept
+{
+    return _layout ? _layout->scale : Viewport::GetScaleMultipler();
 }

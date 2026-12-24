@@ -2,6 +2,7 @@
 #include "engine.hpp"
 #include "ui_input.hpp"
 #include "viewport.hpp"
+#include "application_module.hpp"
 
 class GraphicsContext;
 class UIModule : public ModuleInterface
@@ -19,7 +20,11 @@ public:
     UIInputContext uiInputContext;
 
 private:
+    MulticastDelegate<const ApplicationModule::ViewportResize&>::Connection _onViewportResizedSubscription;
+
     ModuleTickOrder Init([[maybe_unused]] Engine& engine) final;
+
+    void OnViewportResized(const ApplicationModule::ViewportResize& resize);
 
     std::unique_ptr<Viewport> _viewport;
     std::shared_ptr<GraphicsContext> _graphicsContext;

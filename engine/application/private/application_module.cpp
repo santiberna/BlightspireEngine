@@ -125,21 +125,55 @@ void ApplicationModule::Tick(Engine& engine)
 #if BB_DEVELOPMENT
         auto captureInput = engine.GetModule<InspectorModule>().ProcessInput(event);
 
-        bool isKeys = event.type == SDL_EventType::SDL_EVENT_KEY_DOWN;
-        if (isKeys && captureInput.has(InputCaptureBits::KEYBOARD))
+        switch (event.type)
         {
-            continue;
-        }
+            case SDL_EventType::SDL_EVENT_KEY_DOWN:
+            {
+                if (captureInput.has(InputCaptureBits::KEYBOARD))
+                {
+                    continue;
+                }
+                if (event.key.repeat == 0)
+                {
+                    _keysOwnedByGame.insert(event.key.key);
+                }
+                break;
+            }
+            case SDL_EventType::SDL_EVENT_KEY_UP:
+            {
+                if (_keysOwnedByGame.erase(event.key.key) == 0)
+                    continue;
 
-        bool isMouse = event.type == SDL_EventType::SDL_EVENT_MOUSE_BUTTON_DOWN
-            || event.type == SDL_EventType::SDL_EVENT_MOUSE_BUTTON_UP
-            || event.type == SDL_EventType::SDL_EVENT_MOUSE_MOTION;
+                break;
+            }
+            case SDL_EventType::SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                if (captureInput.has(InputCaptureBits::MOUSE))
+                    continue;
 
-        if (isMouse && captureInput.has(InputCaptureBits::MOUSE))
-        {
-            continue;
+                _mouseButtonsOwnedByGame.set(event.button.button);
+                break;
+            }
+            case SDL_EventType::SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if (!_mouseButtonsOwnedByGame.test(event.button.button))
+                    continue;
+
+                _mouseButtonsOwnedByGame.reset(event.button.button);
+                break;
+            }
+            case SDL_EventType::SDL_EVENT_MOUSE_MOTION:
+            {
+                if (captureInput.has(InputCaptureBits::MOUSE))
+                    continue;
+
+                break;
+            }
+            default:
+                break;
         }
 #endif
+
         _inputDeviceManager->UpdateEvent(event);
     }
 

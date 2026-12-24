@@ -33,6 +33,7 @@
 #include "passes/ibl_pass.hpp"
 #include "passes/lighting_pass.hpp"
 #include "passes/particle_pass.hpp"
+#include "passes/editor_gui_presentation_pass.hpp"
 #include "passes/presentation_pass.hpp"
 #include "passes/shadow_pass.hpp"
 #include "passes/skydome_pass.hpp"
@@ -143,6 +144,7 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
     _debugPass = std::make_unique<DebugPass>(_context, *_swapChain, *_gBuffers, _fxaaTarget);
     _lightingPass = std::make_unique<LightingPass>(_context, _settings.data.lighting, *_gpuScene, *_gBuffers, _hdrTarget, _bloomTarget, *_bloomSettings, _ssaoTarget);
     _particlePass = std::make_unique<ParticlePass>(_context, _ecs, *_gBuffers, _hdrTarget, _bloomTarget, *_bloomSettings);
+    _editorGuiPresentationPass = std::make_unique<EditorGUIPresentationPass>(_context, *_swapChain);
     _presentationPass = std::make_unique<PresentationPass>(_context, *_swapChain, _fxaaTarget);
     _clusterGenerationPass = std::make_unique<ClusterGenerationPass>(_context, *_gBuffers, *_swapChain, *_gpuScene);
     _clusterLightCullingPass = std::make_unique<ClusterLightCullingPass>(_context, *_gpuScene, _gpuScene->GetClusterBuffer(), _gpuScene->GetGlobalIndexBuffer(), _gpuScene->GetClusterCullingBuffer(0), _gpuScene->GetClusterCullingBuffer(1));
@@ -327,6 +329,11 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
         .AddOutput(_gBuffers->Depth(), FrameGraphResourceType::eAttachment)
         .AddOutput(_fxaaTarget, FrameGraphResourceType::eAttachment);
 
+    FrameGraphNodeCreation editorGuiPresentPass{ *_editorGuiPresentationPass };
+    editorGuiPresentPass.SetName("Editor GUI presentation pass")
+        .SetDebugLabelColor(GetColor(ColorType::Pink))
+        .AddInput(_fxaaTarget, FrameGraphResourceType::eTexture); // ImGui viewport in inspector module reads this as a texture on the editor pass
+
     FrameGraphNodeCreation presentationPass { *_presentationPass };
     presentationPass.SetName("Presentation pass")
         .SetDebugLabelColor(GetColor(ColorType::SkyBlue))
@@ -342,6 +349,8 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
     clusterCullingPass.SetName("Cluster Light Culling pass")
         .SetDebugLabelColor(glm::vec3 { 0.0f, 1.0f, 1.0f })
         .AddInput(_gpuScene->GetClusterBuffer(), FrameGraphResourceType::eBuffer, vk::PipelineStageFlagBits2::eComputeShader);
+
+    SetOutputImage(_fxaaTarget);
 
     _frameGraph = std::make_unique<FrameGraph>(_context, *_swapChain);
     FrameGraph& frameGraph = *_frameGraph;
@@ -371,8 +380,10 @@ Renderer::Renderer(ApplicationModule& application, Viewport& viewport, const std
         .AddNode(uiPass)
 #if BB_DEVELOPMENT
         .AddNode(debugPass)
-#endif
+        .AddNode(editorGuiPresentPass)
+#else
         .AddNode(presentationPass)
+#endif
         .Build();
 
     static std::array<std::string, MAX_FRAMES_IN_FLIGHT> contextNames { "Command bb::Buffer 0", "Command bb::Buffer 1", "Command bb::Buffer 2" };
@@ -425,10 +436,23 @@ std::vector<ResourceHandle<GPUModel>> Renderer::LoadModels(const std::vector<CPU
     return gpuModels;
 }
 
+
+
 void Renderer::FlushCommands()
 {
     vk::Device device = _context->GetVulkanContext()->Device();
     device.waitIdle();
+}
+
+void Renderer::ResizeViewport(glm::uvec2 size)
+{
+    FlushCommands();
+
+    _uiPass->SetProjectionMatrix(static_cast<glm::vec2>(size), glm::vec2{0});
+    Viewport::SetScaleMultiplier(Viewport::CalculateScaleMultiplierFromVerticalResolution(size.y));
+
+    // Rebuild the resources and framegraph here. Some renderpasses consume images so a full rebuld is necessary
+    // Hopefully change this behavior in the future to something more flexible and clean.
 }
 
 Renderer::~Renderer()

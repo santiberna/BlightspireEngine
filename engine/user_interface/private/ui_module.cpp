@@ -10,9 +10,14 @@
 ModuleTickOrder UIModule::Init(Engine& engine)
 {
     const glm::vec2 extend = engine.GetModule<ApplicationModule>().DisplaySize();
+
     _viewport = std::make_unique<Viewport>(extend);
     Viewport::SetScaleMultiplier(Viewport::CalculateScaleMultiplierFromVerticalResolution(extend.y));
     _graphicsContext = engine.GetModule<RendererModule>().GetGraphicsContext();
+
+    if (ApplicationModule* appModule = engine.TryGetModule<ApplicationModule>())
+        _onViewportResizedSubscription = appModule->_onViewportResized.Add(this, &UIModule::OnViewportResized);
+
     return ModuleTickOrder::ePostTick;
 }
 
@@ -28,4 +33,9 @@ void UIModule::Tick(Engine& engine)
 
     _viewport->Update(inputManagers, uiInputContext);
     uiInputContext._hasInputBeenConsumed = false;
+}
+
+void UIModule::OnViewportResized(const ApplicationModule::ViewportResize& resize)
+{
+    _viewport->Resize(resize.size);
 }

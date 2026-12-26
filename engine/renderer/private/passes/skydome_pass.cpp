@@ -125,12 +125,11 @@ void SkydomePass::CreatePipeline()
         _context->Resources()->GetImageResourceManager().Access(_brightnessTarget)->format
     };
 
-    std::vector<std::byte> vertSpv = shader::ReadFile("shaders/bin/skydome.vert.spv");
-    std::vector<std::byte> fragSpv = shader::ReadFile("shaders/bin/skydome.frag.spv");
+    std::vector<std::byte> spv = shader::ReadFile("slang_shaders/bin/lighting/skydome.spv");
 
     GraphicsPipelineBuilder pipelineBuilder { _context };
-    pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eVertex, vertSpv);
-    pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eFragment, fragSpv);
+    pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eVertex, spv, "main_vert");
+    pipelineBuilder.AddShaderStage(vk::ShaderStageFlagBits::eFragment, spv, "main_frag");
     auto result = pipelineBuilder
                       .SetColorBlendState(colorBlendStateCreateInfo)
                       .SetDepthStencilState(depthStencilStateCreateInfo)

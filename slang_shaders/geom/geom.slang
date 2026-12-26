@@ -14,14 +14,14 @@ StructuredBuffer<uint> RedirectBuffer; // TODO: Rename to redirect
 [vk::binding(1, 3)]
 StructuredBuffer<uint> RedirectCountBuffer; // TODO: Rename to redirectCount
 
-struct PushConstant
+struct PushConstants
 {
     uint isDirectCommand;
     uint directInstanceIndex;
 };
 
 [vk::push_constant]
-ConstantBuffer<PushConstant> pc; 
+ConstantBuffer<PushConstants> pc; 
 
 /// Gpt o1 random hash function
 // A simple 32-bit hash function

@@ -5,7 +5,7 @@ import common.settings;
 import clusters;
 import common.fullscreen;
 
-struct PushConstant
+struct PushConstants
 {
     uint albedoRMIndex;
     uint normalIndex;
@@ -21,7 +21,7 @@ struct PushConstant
 };
 
 [vk::push_constant]
-ConstantBuffer<PushConstant> pc;
+ConstantBuffer<PushConstants> pc;
 
 [vk::binding(0, 1)]
 ConstantBuffer<scene::Camera> CameraUBO; // TODO: Rename to camera

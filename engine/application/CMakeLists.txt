@@ -17,4 +17,5 @@ endif()
 
 target_include_directories(application
         PUBLIC "${PROJECT_SOURCE_DIR}/external/stb"
+        PUBLIC "${PROJECT_SOURCE_DIR}/external/SDL/include"
 )

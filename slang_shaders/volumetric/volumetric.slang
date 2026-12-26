@@ -80,7 +80,8 @@ float linearize_depth(float d, float zNear, float zFar)
 #define MAX_STEPS 128
 #define MAX_DIST 64.0
 
-float3x3 m = float3x3(0.00, 1.60, 1.20, -1.60, 0.72, -0.96, -1.20, -0.96, 1.28);
+static const float3x3 m = float3x3(0.00, 1.60, 1.20, -1.60, 0.72, -0.96, -1.20, -0.96, 1.28);
+
 // hash function
 float hash(float n)
 {
@@ -338,7 +339,7 @@ float getLinearSceneDepth(float rawDepthValue, float near, float far) {
 
 
 [shader("fragment")]
-FSOutput main(fullscreen::VSOutput input)
+FSOutput main_frag(fullscreen::VSOutput input)
 {
 	FSOutput output;
 

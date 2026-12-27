@@ -3,7 +3,7 @@ import common.bindless;
 import common.octahedron;
 
 [vk::binding(0, 1)]
-StructuredBuffer<scene::Instance> InstanceData; // TODO: Rename to InstanceData
+StructuredBuffer<scene::Instance> InstanceData; // TODO: Rename to instanceData
 
 [vk::binding(0, 2)]
 ConstantBuffer<scene::Camera> CameraUBO; // TODO: Rename to camera

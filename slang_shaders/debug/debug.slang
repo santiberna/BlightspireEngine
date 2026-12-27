@@ -14,8 +14,8 @@ struct VSOutput
 }
 
 [shader("vertex")]
-VSOutput main_vert(VSInput input) {
-
+VSOutput main_vert(VSInput input)
+{
     VSOutput out;
     out.pos = mul(CameraUBO.VP, float4(input.pos, 1.0));
     return out;

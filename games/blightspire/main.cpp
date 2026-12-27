@@ -24,7 +24,7 @@
 int Main()
 {
 #if BB_DEVELOPMENT
-    fileIO::Init(true); // RAII wrapper for mounting the file system.
+    fileIO::Init(true, GAME_SCRIPTS_DIR); // RAII wrapper for mounting the file system.
     bb::setupDefaultLogger();
 #else
     fileIO::Init(false); // RAII wrapper for mounting the file system.
@@ -60,7 +60,9 @@ int Main()
         {
             ZoneScopedN("Game Script Setup");
             auto& scripting = instance.GetModule<ScriptingModule>();
-
+#if BB_DEVELOPMENT
+            scripting.SetEngineBindingsOutputPath(std::filesystem::path(GAME_SCRIPTS_DIR) / "engine_api.wren");
+#endif
             scripting.ResetVM();
             scripting.GenerateEngineBindingsFile();
             scripting.SetMainScript(instance, "game/main_menu.wren");

@@ -16,6 +16,7 @@ export_files
 
 # Generated wren header
 game/engine_api.wren
+engine_api.wren
 
 # Build output for the project
 build

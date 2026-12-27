@@ -19,9 +19,23 @@ void ScriptingModule::ResetVM()
 
 void ScriptingModule::GenerateEngineBindingsFile()
 {
+    if (_engineBindingsOutputPath.empty())
+        return; // Packaged builds read engine_api.wren from data.bin
+
     auto& module = GetForeignAPI();
     auto out_script = module.str();
 
+    std::ofstream output(_engineBindingsOutputPath, std::ios::trunc);
+    if (!output)
+    {
+        spdlog::error("Failed to write engine API to {}", _engineBindingsOutputPath.string());
+        return;
+    }
+
+    output << "// Automatically generated file: DO NOT MODIFY!\n";
+    output << out_script << std::endl;
+
+#if 0
     if (auto stream = fileIO::OpenWriteStream(_engineBindingsPath))
     {
         auto& output = stream.value();
@@ -33,6 +47,7 @@ void ScriptingModule::GenerateEngineBindingsFile()
         // Dump module contents
         output << out_script << std::endl;
     }
+#endif
 }
 
 wren::ForeignModule& ScriptingModule::GetForeignAPI() const

@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <string>
+#include <filesystem>
 
 class ScriptingContext;
 class MainScript;
@@ -26,10 +27,7 @@ public:
     void ResetVM();
 
     // Used for tests, stick with default
-    void SetEngineBindingsPath(const std::string& p)
-    {
-        _engineBindingsPath = p;
-    }
+    void SetEngineBindingsOutputPath(std::filesystem::path path) { _engineBindingsOutputPath = std::move(path); }
 
     // Generates the Engine API file, that contains all foreign definitions
     void GenerateEngineBindingsFile();
@@ -58,6 +56,7 @@ public:
 private:
     std::string _mainEngineScript {};
     std::string _engineBindingsPath {};
+    std::filesystem::path _engineBindingsOutputPath{};
 
     std::unique_ptr<ScriptingContext> _context {};
     std::unique_ptr<MainScript> _mainModule {};

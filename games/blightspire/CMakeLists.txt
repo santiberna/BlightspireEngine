@@ -21,3 +21,5 @@ target_link_libraries(Blightspire
 if (COMPILE_SHADERS)
     add_dependencies(Blightspire Shaders SlangShaders)
 endif ()
+
+target_compile_definitions(Blightspire PRIVATE GAME_SCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/scripts")

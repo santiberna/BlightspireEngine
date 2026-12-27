@@ -144,7 +144,7 @@ std::byte* fileIO::LoadImageFromIfstream(PhysFS::ifstream& file, bb::i32* x, bb:
 
     return std::bit_cast<std::byte*>(stbi_load_from_callbacks(&callbacks, &ctx, x, y, channels_in_file, desired_channels));
 }
-void fileIO::Init(bool useStandard)
+void fileIO::Init(bool useStandard, const std::string& gameScriptsDir)
 {
     if (!PhysFS::init(""))
     {
@@ -161,14 +161,20 @@ void fileIO::Init(bool useStandard)
             spdlog::error("Failed mounting PhysFS!\n{}", PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
         }
     }
-    if (!PhysFS::mount("./", "/", true))
+    else
     {
-        spdlog::error("Failed mounting PhysFS!\n{}", PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
-    }
+        if (!PhysFS::mount("./", "/", true))
+        {
+            spdlog::error("Failed mounting PhysFS!\n{}", PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
+        }
 
-    if (!PhysFS::mount("games/blightspire/scripts", "game", true))
-    {
-        spdlog::error("Failed mounting PhysFS!\n{}");
+        if (!gameScriptsDir.empty())
+        {
+            if (!PhysFS::mount(gameScriptsDir, "game", true))
+            {
+                spdlog::error("Failed mounting game scripts at {}!\n{}", gameScriptsDir, PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
+            }
+        }
     }
 }
 void fileIO::Deinit()

@@ -1,5 +1,4 @@
 // Automatically generated file: DO NOT MODIFY!
-
 foreign class AnimationControlComponent {
     foreign Play(arg0, arg1, arg2, arg3, arg4)
     foreign GetAnimationCount()

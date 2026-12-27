@@ -134,7 +134,7 @@ ResourceHandle<GPUImage> ImageResourceManager::Create(
     }
     if (flags.has(bb::TextureFlags::GEN_MIPMAPS))
     {
-        out.mips = static_cast<bb::u8>(std::floor(std::log2(std::max(out.width, out.height)))) + 1;
+        out.mips = static_cast<bb::u8>(std::floor(std::log2(std::min(out.width, out.height)))) + 1;
     }
 
     vk::ImageCreateInfo imageCreateInfo {};
@@ -198,6 +198,11 @@ ResourceHandle<GPUImage> ImageResourceManager::Create(
         }
     }
     out.view = out.layerViews.begin()->view;
+
+	viewCreateInfo.subresourceRange.levelCount = 1;
+	viewCreateInfo.subresourceRange.baseArrayLayer = 0;
+	viewCreateInfo.subresourceRange.baseMipLevel = 0;
+	out.rtView = device.createImageView(viewCreateInfo).value;
 
     if (image.data != nullptr && upload_commands)
     {
@@ -402,6 +407,11 @@ ResourceHandle<GPUImage> ImageResourceManager::Create(
             layer.mipViews.emplace_back(device.createImageView(viewCreateInfo).value);
         }
     }
+
+	viewCreateInfo.subresourceRange.levelCount = 1;
+	viewCreateInfo.subresourceRange.baseArrayLayer = 0;
+	viewCreateInfo.subresourceRange.baseMipLevel = 0;
+	out.rtView = device.createImageView(viewCreateInfo).value;
 
     vk::ImageViewCreateInfo cubeViewCreateInfo {};
     cubeViewCreateInfo.image = out.handle;

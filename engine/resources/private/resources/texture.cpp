@@ -30,6 +30,7 @@ GPUImage::GPUImage(GPUImage&& other) noexcept
     : handle(other.handle)
     , layerViews(std::move(other.layerViews))
     , view(other.view)
+	, rtView(other.rtView)
     , allocation(other.allocation)
     , sampler(other.sampler)
     , width(other.width)
@@ -61,6 +62,7 @@ GPUImage& GPUImage::operator=(GPUImage&& other) noexcept
     handle = other.handle;
     layerViews = std::move(other.layerViews);
     view = other.view;
+	rtView = other.rtView;
     allocation = other.allocation;
     sampler = other.sampler;
     width = other.width;

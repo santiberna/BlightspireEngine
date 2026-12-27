@@ -28,7 +28,8 @@ struct GPUImage
 
     vk::Image handle {};
     std::vector<Layer> layerViews {};
-    vk::ImageView view; // Same as first view in view, or refers to a cubemap view
+    vk::ImageView view {}; // Same as first view in view, or refers to a cubemap view
+	vk::ImageView rtView {};
     VmaAllocation allocation {};
     ResourceHandle<bb::Sampler> sampler {};
 

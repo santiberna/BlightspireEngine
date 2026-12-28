@@ -23,10 +23,10 @@ constexpr const char* VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation";
 
 constexpr const char* INSTANCE_EXTENSIONS[] = {
 #if BB_DEVELOPMENT
-    vk::EXTDebugUtilsExtensionName
+    vk::EXTDebugUtilsExtensionName,
 #endif
 #if BB_PLATFORM == BB_LINUX
-        vk::KHRGetPhysicalDeviceProperties2ExtensionName,
+    vk::KHRGetPhysicalDeviceProperties2ExtensionName,
 #endif
 };
 

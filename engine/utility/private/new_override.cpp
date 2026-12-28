@@ -1,9 +1,9 @@
-#include "common.hpp"
+#include <cstddef>
 
 #if defined TRACY_ENABLE
 #include <tracy/Tracy.hpp>
 
-void* operator new(bb::usize size)
+void* operator new(std::size_t size)
 {
     if (auto* ptr = std::malloc(size)) // NOLINT
     {
@@ -13,7 +13,7 @@ void* operator new(bb::usize size)
     throw std::bad_alloc();
 }
 
-void* operator new[](bb::usize size)
+void* operator new[](std::size_t size)
 {
     if (auto* ptr = std::malloc(size)) // NOLINT
     {
@@ -29,7 +29,7 @@ void operator delete(void* ptr) noexcept
     std::free(ptr); // NOLINT
 }
 
-void operator delete(void* ptr, bb::usize) noexcept
+void operator delete(void* ptr, std::size_t) noexcept
 {
     TracyFree(ptr);
     std::free(ptr); // NOLINT
@@ -41,7 +41,7 @@ void operator delete[](void* ptr) noexcept
     std::free(ptr); // NOLINT
 }
 
-void operator delete[](void* ptr, bb::usize) noexcept
+void operator delete[](void* ptr, std::size_t) noexcept
 {
     TracyFree(ptr);
     std::free(ptr); // NOLINT

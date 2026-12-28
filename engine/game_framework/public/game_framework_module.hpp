@@ -45,15 +45,15 @@ enum class SteamStatEnum : bb::i32
     TIMES_DIED = 14,
 };
 
-class GameModule : public ModuleInterface
+class GameFrameworkModule : public ModuleInterface
 {
     ModuleTickOrder Init(Engine& engine) override;
     void Tick([[maybe_unused]] Engine& engine) override;
     void Shutdown([[maybe_unused]] Engine& engine) override;
 
 public:
-    GameModule() = default;
-    ~GameModule() override = default;
+    GameFrameworkModule() = default;
+    ~GameFrameworkModule() override = default;
 
     void SetUIMenu(std::weak_ptr<Canvas> menu);
     void PushUIMenu(std::weak_ptr<Canvas> menu);
@@ -75,8 +75,8 @@ public:
 
     InputBindingsVisualizationCache& GetInputVisualiztionsCache() { return *_bindingsVisualizationCache; }
 
-    NON_COPYABLE(GameModule);
-    NON_MOVABLE(GameModule);
+    NON_COPYABLE(GameFrameworkModule);
+    NON_MOVABLE(GameFrameworkModule);
 
     void ApplySettings(Engine& engine);
     void SetNextScene(const std::string& scriptFile);

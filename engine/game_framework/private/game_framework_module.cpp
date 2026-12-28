@@ -1,4 +1,4 @@
-#include "game_module.hpp"
+#include "game_framework_module.hpp"
 #include "achievements.hpp"
 #include "application_module.hpp"
 #include "audio_module.hpp"
@@ -50,7 +50,7 @@ Stat CreateStat(SteamStatEnum stats, EStatTypes type)
     };
 }
 
-ModuleTickOrder GameModule::Init(Engine& engine)
+ModuleTickOrder GameFrameworkModule::Init(Engine& engine)
 {
     _achievements = {
         CreateAchievement(SteamAchievementEnum::SKELETONS_KILLED_1),
@@ -217,7 +217,7 @@ ModuleTickOrder GameModule::Init(Engine& engine)
     return ModuleTickOrder::eTick;
 }
 
-void GameModule::ApplySettings(Engine& engine)
+void GameFrameworkModule::ApplySettings(Engine& engine)
 {
     auto curve = [](float normalized_val)
     {
@@ -262,12 +262,12 @@ void GameModule::ApplySettings(Engine& engine)
     }
 }
 
-void GameModule::Shutdown([[maybe_unused]] Engine& engine)
+void GameFrameworkModule::Shutdown([[maybe_unused]] Engine& engine)
 {
     gameSettings.SaveToFile(GAME_SETTINGS_FILE);
 }
 
-std::optional<std::shared_ptr<MainMenu>> GameModule::GetMainMenu()
+std::optional<std::shared_ptr<MainMenu>> GameFrameworkModule::GetMainMenu()
 {
     if (auto lock = _mainMenu.lock())
     {
@@ -276,7 +276,7 @@ std::optional<std::shared_ptr<MainMenu>> GameModule::GetMainMenu()
     return std::nullopt;
 }
 
-std::optional<std::shared_ptr<PauseMenu>> GameModule::GetPauseMenu()
+std::optional<std::shared_ptr<PauseMenu>> GameFrameworkModule::GetPauseMenu()
 {
     if (auto lock = _pauseMenu.lock())
 
@@ -286,7 +286,7 @@ std::optional<std::shared_ptr<PauseMenu>> GameModule::GetPauseMenu()
     return std::nullopt;
 }
 
-std::optional<std::shared_ptr<HUD>> GameModule::GetHUD()
+std::optional<std::shared_ptr<HUD>> GameFrameworkModule::GetHUD()
 {
     if (auto lock = _hud.lock())
     {
@@ -295,7 +295,7 @@ std::optional<std::shared_ptr<HUD>> GameModule::GetHUD()
     return std::nullopt;
 }
 
-std::optional<std::shared_ptr<GameOverMenu>> GameModule::GetGameOver()
+std::optional<std::shared_ptr<GameOverMenu>> GameFrameworkModule::GetGameOver()
 {
     if (auto lock = _gameOver.lock())
     {
@@ -304,7 +304,7 @@ std::optional<std::shared_ptr<GameOverMenu>> GameModule::GetGameOver()
     return std::nullopt;
 }
 
-std::optional<std::shared_ptr<LoadingScreen>> GameModule::GetLoadingScreen()
+std::optional<std::shared_ptr<LoadingScreen>> GameFrameworkModule::GetLoadingScreen()
 {
     if (auto lock = _loadingScreen.lock())
     {
@@ -313,7 +313,7 @@ std::optional<std::shared_ptr<LoadingScreen>> GameModule::GetLoadingScreen()
     return std::nullopt;
 }
 
-std::optional<std::shared_ptr<GameVersionVisualization>> GameModule::GetGameVersionVisual()
+std::optional<std::shared_ptr<GameVersionVisualization>> GameFrameworkModule::GetGameVersionVisual()
 {
     if (auto lock = _gameVersionVisual.lock())
     {
@@ -322,17 +322,17 @@ std::optional<std::shared_ptr<GameVersionVisualization>> GameModule::GetGameVers
     return std::nullopt;
 }
 
-void GameModule::SetUIMenu(std::weak_ptr<Canvas> menu)
+void GameFrameworkModule::SetUIMenu(std::weak_ptr<Canvas> menu)
 {
     _menuStack = {};
     _menuStack.push(menu);
 }
-void GameModule::PushUIMenu(std::weak_ptr<Canvas> menu)
+void GameFrameworkModule::PushUIMenu(std::weak_ptr<Canvas> menu)
 {
     _menuStack.push(menu);
 }
 
-void GameModule::PopUIMenu()
+void GameFrameworkModule::PopUIMenu()
 {
     if (!_menuStack.empty())
     {
@@ -340,24 +340,24 @@ void GameModule::PopUIMenu()
     }
 }
 
-std::weak_ptr<UIElement> GameModule::PopPreviousFocusedElement()
+std::weak_ptr<UIElement> GameFrameworkModule::PopPreviousFocusedElement()
 {
     auto elem = _focusedElementStack.top();
     _focusedElementStack.pop();
     return elem;
 }
 
-void GameModule::PushPreviousFocusedElement(std::weak_ptr<UIElement> element)
+void GameFrameworkModule::PushPreviousFocusedElement(std::weak_ptr<UIElement> element)
 {
     _focusedElementStack.push(element);
 }
 
-void GameModule::SetNextScene(const std::string& scriptFile)
+void GameFrameworkModule::SetNextScene(const std::string& scriptFile)
 {
     _nextSceneToExecute = scriptFile;
 }
 
-void GameModule::TransitionScene(Engine& engine)
+void GameFrameworkModule::TransitionScene(Engine& engine)
 {
     // Cleanup for some modules
     engine.GetModule<ECSModule>().GetRegistry().clear();
@@ -371,7 +371,7 @@ void GameModule::TransitionScene(Engine& engine)
     engine.GetModule<TimeModule>().ResetTimer();
 }
 
-void GameModule::Tick(Engine& engine)
+void GameFrameworkModule::Tick(Engine& engine)
 {
     ApplySettings(engine);
 

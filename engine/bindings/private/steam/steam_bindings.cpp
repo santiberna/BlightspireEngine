@@ -1,7 +1,7 @@
 #include "steam_bindings.hpp"
 
 #include "achievements.hpp"
-#include "game_module.hpp"
+#include "game_framework_module.hpp"
 #include "steam_module.hpp"
 #include "steam_stats.hpp"
 #include "utility/enum_bind.hpp"

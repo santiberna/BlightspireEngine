@@ -7,5 +7,6 @@ target_link_libraries(user_interface
         PUBLIC scripting
         PRIVATE application
         PRIVATE game
+        PRIVATE resources
 
         PUBLIC freetype)

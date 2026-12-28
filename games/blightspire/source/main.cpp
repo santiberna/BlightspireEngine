@@ -1,7 +1,7 @@
 #include "application_module.hpp"
 #include "audio_module.hpp"
 #include "ecs_module.hpp"
-#include "game_module.hpp"
+#include "game_framework_module.hpp"
 #include "log_setup.hpp"
 #include "main_engine.hpp"
 #include "particle_module.hpp"
@@ -14,6 +14,7 @@
 #include "thread_module.hpp"
 #include "time_module.hpp"
 #include "ui_module.hpp"
+#include "blightspire_module.hpp"
 
 #include <spdlog/spdlog.h>
 
@@ -54,7 +55,8 @@ int Main()
 #if BB_DEVELOPMENT
                 .AddModule<InspectorModule>()
 #endif
-                .AddModule<ScriptingModule>();
+                .AddModule<ScriptingModule>()
+                .AddModule<BlightspireModule>();
         }
 
         {

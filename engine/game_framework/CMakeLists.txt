@@ -1,6 +1,6 @@
 module_declare(STATIC)
 
-target_link_libraries(game
+target_link_libraries(game_framework
         PUBLIC core
         PUBLIC ecs
         PUBLIC user_interface

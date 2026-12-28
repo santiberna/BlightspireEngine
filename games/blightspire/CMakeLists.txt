@@ -8,9 +8,9 @@ endif ()
 
 # Add executable with settings based on configuration used
 if (NOT BB_DEVELOPMENT AND WIN32)
-    add_executable(Blightspire WIN32 "main.cpp" ${APP_ICON_RESOURCE_WINDOWS})
+    add_executable(Blightspire WIN32 "source/main.cpp" ${APP_ICON_RESOURCE_WINDOWS})
 else ()
-    add_executable(Blightspire "main.cpp")
+    add_executable(Blightspire "source/main.cpp")
 endif ()
 
 target_link_libraries(Blightspire

@@ -7,14 +7,18 @@
 #include "time_module.hpp"
 
 /////////////////////////////////////////
+#include "fonts.hpp"
 #include "graphics_context.hpp"
 #include "graphics_resources.hpp"
 #include "resource_management/image_resource_manager.hpp"
 #include "resources/texture.hpp"
 
 #include "spdlog/spdlog.h"
-#include "ui/core.hpp"
 #include "ui/resources.hpp"
+
+#include "font/font.hpp"
+#include "ui/core.hpp"
+#include "ui/text.hpp"
 #include "ui/widgets.hpp"
 
 using namespace bb;
@@ -24,6 +28,8 @@ UIMenu test_menu {};
 bb::UIButton button {};
 bb::UISprite image {};
 bb::UISprite image2 {};
+bb::UIText text;
+bb::UISlider slider;
 
 /////////////////////////////////////////////////
 
@@ -40,17 +46,20 @@ ModuleTickOrder UIModule::Init(Engine& engine)
     button.style.hovered = resources.button_style.hoveredImage;
     button.style.pressed = resources.button_style.pressedImage;
 
-    test_menu.transform.size = { 0.15f, 0.1f };
-    button.on_press = Callback([]()
-        { spdlog::info("Hello World!"); });
+    slider.style.empty = resources.slider_style.empty;
+    slider.style.filled = resources.slider_style.filled;
+    slider.style.knob = resources.slider_style.knob;
+    slider.style.margin = 0.05f;
+    slider.style.knobSize = { 0.1f, 1.0f };
 
-    image2.image = resources.full_black_bg;
-    image.image = resources.menu_title;
-    image.ratio = { 2.0f, 1.0f };
+    test_menu.transform.size = { 1.0f, 1.0f };
 
-    // button.setParent(&test_menu);
-    image2.setParent(&test_menu);
-    image.setParent(&image2);
+    button.transform.position = { 0.0f, 0.5f };
+    button.transform.size = { 0.5, 0.1f };
+    slider.transform.position = { 0.0f, 0.0f };
+    slider.transform.size = { 0.5, 0.1f };
+    slider.setParent(&test_menu);
+    button.setParent(&test_menu);
 
     context.pushMenu(test_menu);
 
@@ -103,15 +112,15 @@ void UIModule::SubmitDrawInfo(std::vector<QuadDrawInfo>& out, const glm::vec2& s
     for (auto& draw : draws)
     {
         QuadDrawInfo info {};
-        info.color = draw.color;
+        info.color = draw.colour;
         info.textureIndex = draw.texture_index;
         info.useRedAsAlpha = draw.red_as_alpha;
         info.uvMin = draw.uv_min;
         info.uvMax = draw.uv_max;
 
-        glm::vec2 top_left = draw.canvas_transform.position - draw.canvas_transform.size * (draw.canvas_transform.pivot + 1.0f);
+        glm::vec2 top_left = draw.position - draw.size * (draw.pivot + 1.0f);
         glm::vec2 translation = top_left * 0.5f * screen_size + 0.5f * screen_size;
-        glm::vec2 size = draw.canvas_transform.size * screen_size;
+        glm::vec2 size = draw.size * screen_size;
 
         glm::mat4 matrix {};
         matrix[0][0] = size.x;

@@ -3,15 +3,10 @@
 namespace
 {
 
-struct NavigationGraph
-{
-};
-
 struct MenuEntry
 {
     bb::UIMenu* node {};
-    NavigationGraph navigation {};
-    bb::Flags<bb::UIConfigFlags> flags;
+    bb::UIMenuSetup setup;
 };
 
 bb::UITransform applyTransform(const bb::UITransform& parent, const bb::UITransform& local)
@@ -20,6 +15,7 @@ bb::UITransform applyTransform(const bb::UITransform& parent, const bb::UITransf
     out.size = parent.size * local.size;
     out.pivot = local.pivot;
     out.position = parent.position - parent.pivot * parent.size + local.position * parent.size;
+    out.color = parent.color * local.color;
     return out;
 }
 
@@ -101,15 +97,17 @@ bool bb::UIContext::handleInput(const bb::UIInput& input)
         return false;
     }
 
+    MenuEntry& current_menu = m_impl->menu_stack.back();
+
     // If cursor input, iterate depth first the hierarchy until input is consumed by an element
     if (const auto* cursor = std::get_if<UICursorInput>(&input))
     {
-        assert(m_impl->menu_stack.back().node);
+        assert(current_menu.node);
         return recursiveCursorInput(
             *this,
             {},
             *cursor,
-            *m_impl->menu_stack.back().node);
+            *current_menu.node);
     }
     // If directional input, call the selected element
     else if (const auto* navigation = std::get_if<UINavigationInput>(&input))
@@ -139,7 +137,24 @@ bool bb::UIContext::handleInput(const bb::UIInput& input)
 
         if (!consumed)
         {
-            // Auto navigate if enabled
+            if (auto* nav = current_menu.setup.navigation)
+            {
+                UINode* new_selected = nav->process(m_impl->selected_elem, *navigation);
+                if (new_selected != nullptr)
+                {
+                    m_impl->selected_elem = new_selected;
+                    consumed = true;
+                }
+            }
+        }
+
+        if (!consumed)
+        {
+            if (navigation->back && current_menu.setup.flags.has(bb::UIConfigFlags::POP_ON_BACK_INPUT))
+            {
+                consumed = true;
+                popMenu();
+            }
         }
 
         return consumed;
@@ -147,11 +162,13 @@ bool bb::UIContext::handleInput(const bb::UIInput& input)
     return false;
 }
 
+void bb::UIContext::setSelectedNode(bb::UINode* node)
+{
+    m_impl->selected_elem = node;
+}
+
 void bb::UIContext::draw(std::vector<UINodeDraw>& out, const UIFrameInfo& info) const
 {
-    // Reserve some space upfront, could be configurable in future
-    out.reserve(32);
-
     if (m_impl->menu_stack.empty())
     {
         return;
@@ -160,7 +177,7 @@ void bb::UIContext::draw(std::vector<UINodeDraw>& out, const UIFrameInfo& info) 
     usize first_draw = 0;
     for (usize i = 0; i < m_impl->menu_stack.size(); i++)
     {
-        if (m_impl->menu_stack[i].flags.has(UIConfigFlags::NO_RENDER_PREVIOUS))
+        if (m_impl->menu_stack[i].setup.flags.has(UIConfigFlags::NO_RENDER_PREVIOUS))
         {
             first_draw = i;
         }
@@ -215,14 +232,9 @@ void bb::UIContext::pushMenu(UIMenu& root)
 
     MenuEntry entry {};
     entry.node = &root;
-    entry.flags = info.flags;
+    entry.setup = root.setup();
 
-    if (info.flags.has(UIConfigFlags::GENERATE_AUTO_NAVIGATION))
-    {
-        // Generate auto navigation graph
-    }
-
-    m_impl->menu_stack.push_back(std::move(entry));
+    m_impl->menu_stack.push_back(entry);
     m_impl->selected_elem = info.selected_element;
 }
 

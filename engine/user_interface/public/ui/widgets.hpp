@@ -7,12 +7,7 @@
 namespace bb
 {
 
-struct UIButtonStyle
-{
-    ResourceHandle<GPUImage> normal;
-    ResourceHandle<GPUImage> hovered;
-    ResourceHandle<GPUImage> pressed;
-};
+struct Font;
 
 struct UIButton : public UINode
 {
@@ -28,7 +23,14 @@ struct UIButton : public UINode
         const UITransform& canvas_transform,
         const UIFrameInfo& info) override;
 
-    UIButtonStyle style;
+    struct Style
+    {
+        ResourceHandle<GPUImage> normal;
+        ResourceHandle<GPUImage> hovered;
+        ResourceHandle<GPUImage> pressed;
+    };
+
+    Style style;
     Callback on_press;
 
 private:
@@ -44,19 +46,61 @@ struct UISprite : public UINode
 {
     UISprite();
 
-    bool processInput(
-        UIContext& context,
-        const UITransform& canvas_transform,
-        const UIInput& input) override { };
-
     void emitDrawInfo(
         std::vector<UINodeDraw>& out,
         const UITransform& canvas_transform,
         const UIFrameInfo& info) override;
 
     ResourceHandle<GPUImage> image;
-    glm::vec4 colour { 1.0f };
     std::optional<glm::vec2> ratio;
+};
+
+struct UISlider : public UINode
+{
+    UISlider();
+
+    struct Style
+    {
+        float margin {};
+        ResourceHandle<GPUImage> empty {};
+        ResourceHandle<GPUImage> filled {};
+        ResourceHandle<GPUImage> knob {};
+        glm::vec2 knobSize {};
+    };
+
+    Style style {};
+    std::function<void(float)> on_slide {};
+
+    bool processInput(
+        UIContext& context,
+        const UITransform& canvas_transform,
+        const UIInput& input) override;
+
+    void emitDrawInfo(
+        std::vector<UINodeDraw>& out,
+        const UITransform& canvas_transform,
+        const UIFrameInfo& info) override;
+
+    void setVal(float v);
+
+private:
+    bool selected = false;
+    float val = 0.0f;
+};
+
+struct UIToggle : public UINode
+{
+    UIToggle();
+
+    bool processInput(
+        UIContext& context,
+        const UITransform& canvas_transform,
+        const UIInput& input) override;
+
+    void emitDrawInfo(
+        std::vector<UINodeDraw>& out,
+        const UITransform& canvas_transform,
+        const UIFrameInfo& info) override;
 };
 
 }

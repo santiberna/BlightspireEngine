@@ -4,6 +4,15 @@
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
+struct Rect
+{
+    bb::u32 x, y, w, h;
+};
+
+struct FRect
+{
+    bb::f32 x, y, w, h;
+};
 
 namespace math
 {

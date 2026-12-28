@@ -19,21 +19,22 @@ struct UIContext;
 
 // TODO: improvements
 // - UINodeDraw only requires a rect to draw, not the full transform with pivot
-// - Transform hierarchy should also support a color that propagates down the hierarchy when rendering
-
 struct UITransform
 {
     glm::vec2 position { 0.0f, 0.0f };
     glm::vec2 pivot { 0.0f, 0.0f };
     glm::vec2 size { 1.0f, 1.0f };
+    glm::vec4 color { 1.0f };
 };
 
 struct UINodeDraw
 {
-    UITransform canvas_transform {}; // TODO: can be optimized to just two vec2
-    glm::vec4 color = { 1.f, 1.f, 1.f, 1.f };
-    glm::vec2 uv_min = { 0.f, 0.f };
-    glm::vec2 uv_max = { 1.f, 1.f };
+    glm::vec2 position { 0.0f, 0.0f };
+    glm::vec2 size { 1.0f, 1.0f };
+    glm::vec2 pivot { 0.0f, 0.0f };
+    glm::vec2 uv_min = { 0.0f, 0.0f };
+    glm::vec2 uv_max = { 1.0f, 1.0f };
+    glm::vec4 colour = { 1.0f, 1.0f, 1.0f, 1.0f };
     bb::u32 texture_index { 0 }; // TODO: should be resource handle to texture
     bb::u32 red_as_alpha = 0;
 };
@@ -64,7 +65,7 @@ using UIInput = std::variant<UICursorInput, UINavigationInput>;
 enum class UINodeFlags : u8
 {
     ACTIVE = 1 << 0, // Inactive nodes will NOT call drawing on their children (except for layout draws)
-    INTERACTABLE = 1 << 1, // Will skip cursor or directional input if set
+    INTERACTABLE = 1 << 1, // Will skip cursor or directional input if unset
     GENERATE_NAVIGATION = 1 << 2, // Will generate navigation for this element when menu is added
 };
 
@@ -111,31 +112,30 @@ enum class UIConfigFlags : u8
     // Stops previous menus in the stack from rendering
     NO_RENDER_PREVIOUS = 1 << 0,
 
-    // Generate navigation graph when the menu is pushed
-    GENERATE_AUTO_NAVIGATION = 1 << 1,
-
     // When input is not consumed, a back action will implicitly pop the menu stack
-    POP_ON_BACK_INPUT = 1 << 3,
+    POP_ON_BACK_INPUT = 1 << 1,
+};
+
+struct UINavigation
+{
+    // returns a node to navigate to after input is processed
+    virtual UINode* process(UINode* current, const UINavigationInput& input) = 0;
 };
 
 struct UIMenuSetup
 {
     Flags<UIConfigFlags> flags {};
+    UINavigation* navigation {};
     UINode* selected_element {};
 };
 
 struct UIMenu : public UINode
 {
-    virtual UIMenuSetup setup()
-    {
-        return {};
-    }
+    virtual UIMenuSetup setup() { return {}; }
 };
 
 struct UIContext
 {
-    struct Impl;
-
     UIContext();
     ~UIContext();
 
@@ -150,7 +150,7 @@ struct UIContext
     // (the UI system is currently not suited for overlapping UI textures / elements)
     void draw(std::vector<UINodeDraw>& out, const UIFrameInfo& info) const;
 
-    // Safe to pop if the menu stack is empty (you might get a warning though)
+    // Safe to pop if the menu stack is empty.
     // The new top (if any) will be selected as the new navigation target
     void popMenu();
 
@@ -162,6 +162,8 @@ struct UIContext
 
     // Explicitly set the next selected node
     void setSelectedNode(UINode* node);
+
+    struct Impl;
 
 private:
     std::unique_ptr<Impl> m_impl;

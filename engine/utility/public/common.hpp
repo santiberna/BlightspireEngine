@@ -41,6 +41,7 @@
 #error "Blightspire does not support x32 architectures"
 #endif
 
+#include <cstddef>
 #include <cstdint>
 
 namespace bb

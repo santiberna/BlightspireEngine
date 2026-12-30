@@ -73,7 +73,7 @@ TEST(ForeignDataTests, EngineWrapper)
 {
     fileIO::Init(true);
 
-    MainEngine e {};
+    MainEngine e { {} };
     e.AddModule<TimeModule>();
 
     auto& scripting = e.GetModule<ScriptingModule>();

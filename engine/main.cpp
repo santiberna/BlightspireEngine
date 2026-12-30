@@ -21,7 +21,7 @@
 #include "inspector_module.hpp"
 #endif
 
-int Main()
+int Main(int argc, const char* argv[])
 {
 #if BB_DEVELOPMENT
     fileIO::Init(true); // RAII wrapper for mounting the file system.
@@ -30,9 +30,17 @@ int Main()
     fileIO::Init(false); // RAII wrapper for mounting the file system.
     bb::setupFileLogger();
 #endif
+
+    auto args = bb::ProgramArgs::Parse(argc, argv);
+    if (!args.has_value())
+    {
+        spdlog::error("Failed to parse command line arguments. Quitting.");
+        return -1;
+    }
+
     int result;
     {
-        MainEngine instance;
+        MainEngine instance { std::move(args.value()) };
         bb::Stopwatch startupTimer {};
 
         {
@@ -87,14 +95,17 @@ int Main()
 
 int APIENTRY WinMain([[maybe_unused]] HINSTANCE hInstance, [[maybe_unused]] HINSTANCE hPrevInstance, [[maybe_unused]] LPSTR lpCmdLine, [[maybe_unused]] int nShowCmd)
 {
-    return Main();
+    int argc = 0;
+    LPSTR* argv = CommandLineToArgv(lpCmdLine, &argc);
+
+    return Main(argc, argv);
 }
 
 #else
 
-int main([[maybe_unused]] int argc, [[maybe_unused]] char* argv[])
+int main([[maybe_unused]] int argc, [[maybe_unused]] const char* argv[])
 {
-    return Main();
+    return Main(argc, argv);
 }
 
 #endif

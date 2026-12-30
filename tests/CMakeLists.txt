@@ -23,6 +23,7 @@ target_link_libraries(UnitTests
         PRIVATE CompilerFlags
         PRIVATE GTest::gtest
         PRIVATE utility
+        PRIVATE core
 )
 
 include(GoogleTest)

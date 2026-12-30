@@ -1,5 +1,7 @@
 # THIS DIRECTORY IS ONLY ADDED IF TESTS ARE ENABLED IN CMAKE CONFIG
-add_executable(UnitTests main.cpp)
+file(GLOB_RECURSE test_sources CONFIGURE_DEPENDS "*.cpp")
+
+add_executable(UnitTests ${test_sources})
 target_output_dir(UnitTests ${CMAKE_BINARY_DIR})
 
 # Google Test
@@ -20,6 +22,7 @@ target_compile_options(gtest PRIVATE -Wno-character-conversion)
 target_link_libraries(UnitTests
         PRIVATE CompilerFlags
         PRIVATE GTest::gtest
+        PRIVATE utility
 )
 
 include(GoogleTest)

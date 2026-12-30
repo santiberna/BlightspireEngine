@@ -1,6 +1,7 @@
 #pragma once
 #include "common.hpp"
 #include "module_interface.hpp"
+#include "program_env.hpp"
 
 #include <string>
 #include <typeindex>
@@ -12,7 +13,9 @@
 class Engine
 {
 public:
-    Engine() = default;
+    Engine(bb::ProgramArgs args)
+        : _args(std::move(args)) { };
+
     virtual ~Engine();
 
     NON_COPYABLE(Engine);
@@ -28,6 +31,7 @@ public:
     Module* TryGetModule();
 
     void RequestShutdown(int exit_code);
+    const bb::ProgramArgs& GetArgs() const;
 
 protected:
     [[nodiscard]] ModuleInterface* GetModuleUntyped(std::type_index type) const;
@@ -45,6 +49,7 @@ protected:
     std::vector<ModuleEntry*> _tickOrder {};
     std::unordered_map<std::type_index, ModuleEntry> _modules {};
     std::vector<ModuleEntry*> _initOrder {};
+    bb::ProgramArgs _args;
 };
 
 template <typename Module>

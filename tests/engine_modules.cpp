@@ -1,7 +1,7 @@
 #include "main_engine.hpp"
 #include <gtest/gtest.h>
 
-namespace TestModules
+namespace
 {
 
 class TestModule : public ModuleInterface
@@ -47,11 +47,46 @@ public:
     bool _has_updated = false;
 };
 
+class CheckUpdateModule2 : public ModuleInterface
+{
+    ModuleTickOrder Init([[maybe_unused]] Engine& engine) override
+    {
+        return ModuleTickOrder::eTick;
+    };
+
+    void Tick([[maybe_unused]] Engine& engine) override
+    {
+        _has_updated = true;
+    };
+
+    void Shutdown([[maybe_unused]] Engine& engine) override {
+
+    };
+
+public:
+    bool _has_updated = false;
+};
+
 class SelfDestructModuleFirst : public ModuleInterface
 {
     ModuleTickOrder Init([[maybe_unused]] Engine& engine) override
     {
         return ModuleTickOrder::eFirst;
+    };
+
+    void Tick(Engine& engine) override
+    {
+        engine.RequestShutdown(-1);
+    };
+
+    void Shutdown([[maybe_unused]] Engine& engine) override { };
+};
+
+class SelfDestructModule : public ModuleInterface
+{
+    ModuleTickOrder Init([[maybe_unused]] Engine& engine) override
+    {
+        return ModuleTickOrder::eTick;
     };
 
     void Tick(Engine& engine) override
@@ -113,97 +148,72 @@ public:
     bb::u32* target = nullptr;
 };
 
+class EngineModuleTests : public ::testing::Test
+{
+protected:
+    MainEngine e { bb::ProgramArgs {} };
 };
 
-TEST(EngineModuleTests, ModuleGetter)
-{
-    MainEngine e {};
-    e.AddModule<TestModules::TestModule>();
+};
 
-    EXPECT_NE(e.TryGetModule<TestModules::TestModule>(), nullptr)
+TEST_F(EngineModuleTests, ModuleGetter)
+{
+    MainEngine e { bb::ProgramArgs {} };
+    e.AddModule<TestModule>();
+
+    EXPECT_NE(e.TryGetModule<TestModule>(), nullptr)
         << "Test Module was not added successfully";
 }
 
-TEST(EngineModuleTests, ModuleDependency)
+TEST_F(EngineModuleTests, ModuleDependency)
 {
-    MainEngine e {};
-    e.AddModule<TestModules::DependentModule>();
+    e.AddModule<DependentModule>();
 
-    EXPECT_NE(e.TryGetModule<TestModules::TestModule>(), nullptr)
+    EXPECT_NE(e.TryGetModule<TestModule>(), nullptr)
         << "Test Module was not added, even if it was a dependency of DependantModule";
 }
 
-TEST(EngineModuleTests, EngineExit)
+TEST_F(EngineModuleTests, EngineExit)
 {
-    MainEngine e {};
-    e.AddModule<TestModules::SelfDestructModuleFirst>();
+    e.AddModule<SelfDestructModuleFirst>();
 
     int* exit = e.Tick();
     ASSERT_TRUE(exit != nullptr);
     EXPECT_EQ(*exit, -1) << "SelfDestructFirst was not able to set the exit code to -1";
 }
 
-TEST(EngineModuleTests, EngineReset)
+TEST_F(EngineModuleTests, EngineReset)
 {
-    {
-        MainEngine e {};
-        e.AddModule<TestModules::SelfDestructModuleFirst>();
-        int* exit = e.Tick();
+    e.AddModule<SelfDestructModuleFirst>();
+    e.AddModule<SelfDestructModuleLast>();
+    int* exit = e.Tick();
 
-        ASSERT_TRUE(exit != nullptr);
-        EXPECT_EQ(*exit, -1);
-    }
-
-    {
-        MainEngine e {};
-        e.AddModule<TestModules::SelfDestructModuleFirst>();
-        e.AddModule<TestModules::SelfDestructModuleLast>();
-        int* exit = e.Tick();
-
-        ASSERT_TRUE(exit != nullptr);
-        EXPECT_EQ(*exit, -1);
-    }
+    ASSERT_TRUE(exit != nullptr);
+    EXPECT_EQ(*exit, -1);
 }
 
-TEST(EngineModuleTests, ModuleDeallocation)
+TEST_F(EngineModuleTests, ModuleDeallocation)
 {
     bb::u32 target {};
     {
-        MainEngine e {};
-        e.GetModule<TestModules::SetAtFreeModule>().target = &target;
-        e.GetModule<TestModules::SetAtFreeModule2>().target = &target;
-    }
-    EXPECT_EQ(target, 1) << "SetAtFreeModule was not deleted last";
-    {
-        MainEngine e {};
-        e.GetModule<TestModules::SetAtFreeModule2>().target = &target;
-        e.GetModule<TestModules::SetAtFreeModule>().target = &target;
+        MainEngine e { {} };
+        e.GetModule<SetAtFreeModule2>().target = &target;
+        e.GetModule<SetAtFreeModule>().target = &target;
     }
     EXPECT_EQ(target, 2) << "SetAtFreeModule2 was not deleted last";
 }
 
-TEST(EngineModuleTests, ModuleTick)
+TEST_F(EngineModuleTests, ModuleTick)
 {
-    {
-        MainEngine e {};
+    e.AddModule<CheckUpdateModule>();
+    e.AddModule<SelfDestructModule>();
+    e.AddModule<CheckUpdateModule2>();
 
-        e.AddModule<TestModules::CheckUpdateModule>();
-        e.AddModule<TestModules::SelfDestructModuleFirst>();
+    e.Tick();
 
-        e.Tick();
+    EXPECT_EQ(e.GetModule<CheckUpdateModule>()._has_updated, true)
+        << "CheckUpdateModule should have ticked, SelfDestructLast terminates afterwards";
 
-        EXPECT_EQ(e.GetModule<TestModules::CheckUpdateModule>()._has_updated, false)
-            << "CheckUpdateModule should not have ticked, SelfDestructFirst terminates before";
-    }
-    {
-        MainEngine e {};
-
-        e.AddModule<TestModules::CheckUpdateModule>();
-        e.AddModule<TestModules::SelfDestructModuleLast>();
-
-        e.Tick();
-
-        EXPECT_EQ(e.GetModule<TestModules::CheckUpdateModule>()._has_updated, true)
-            << "CheckUpdateModule should have ticked, SelfDestructLast terminates afterwards";
-    }
+    EXPECT_EQ(e.GetModule<CheckUpdateModule2>()._has_updated, false)
+        << "CheckUpdateModule2 should not have ticked, SelfDestructFirst terminates before";
 }

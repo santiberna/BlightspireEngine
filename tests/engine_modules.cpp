@@ -82,6 +82,21 @@ class SelfDestructModuleFirst : public ModuleInterface
     void Shutdown([[maybe_unused]] Engine& engine) override { };
 };
 
+class SelfDestructModule : public ModuleInterface
+{
+    ModuleTickOrder Init([[maybe_unused]] Engine& engine) override
+    {
+        return ModuleTickOrder::eTick;
+    };
+
+    void Tick(Engine& engine) override
+    {
+        engine.RequestShutdown(-1);
+    };
+
+    void Shutdown([[maybe_unused]] Engine& engine) override { };
+};
+
 class SelfDestructModuleLast : public ModuleInterface
 {
     ModuleTickOrder Init([[maybe_unused]] Engine& engine) override
@@ -180,15 +195,18 @@ TEST_F(EngineModuleTests, EngineReset)
 TEST_F(EngineModuleTests, ModuleDeallocation)
 {
     bb::u32 target {};
-    e.GetModule<SetAtFreeModule2>().target = &target;
-    e.GetModule<SetAtFreeModule>().target = &target;
+    {
+        MainEngine e { {} };
+        e.GetModule<SetAtFreeModule2>().target = &target;
+        e.GetModule<SetAtFreeModule>().target = &target;
+    }
     EXPECT_EQ(target, 2) << "SetAtFreeModule2 was not deleted last";
 }
 
 TEST_F(EngineModuleTests, ModuleTick)
 {
     e.AddModule<CheckUpdateModule>();
-    e.AddModule<SelfDestructModuleFirst>();
+    e.AddModule<SelfDestructModule>();
     e.AddModule<CheckUpdateModule2>();
 
     e.Tick();

@@ -66,7 +66,7 @@ TEST_F(ArgParsingTest, GetIntegerReturnsNegativeInteger)
     EXPECT_EQ(*value, -42);
 }
 
-TEST_F(ArgParsingTest, GetIntegerReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetIntegerReturnsNullOptForMissingArgument)
 {
     auto args = Parse({ "program" });
 
@@ -74,7 +74,7 @@ TEST_F(ArgParsingTest, GetIntegerReturnsNullptrForMissingArgument)
     EXPECT_FALSE(args->GetInteger("--count").has_value());
 }
 
-TEST_F(ArgParsingTest, GetIntegerReturnsNullptrForWrongType)
+TEST_F(ArgParsingTest, GetIntegerReturnsNullOptForWrongType)
 {
     auto args = Parse({ "program", "--name", "John" });
 
@@ -96,20 +96,20 @@ TEST_F(ArgParsingTest, GetStringReturnsParsedString)
     EXPECT_EQ(*value, "John");
 }
 
-TEST_F(ArgParsingTest, GetStringReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetStringReturnsNullOptForMissingArgument)
 {
     auto args = Parse({ "program" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetString("--name"), nullptr);
+    EXPECT_FALSE(args->GetString("--count").has_value());
 }
 
-TEST_F(ArgParsingTest, GetStringReturnsNullptrForWrongType)
+TEST_F(ArgParsingTest, GetStringReturnsNullOptForWrongType)
 {
     auto args = Parse({ "program", "--count", "42" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetString("--count"), nullptr);
+    EXPECT_FALSE(args->GetString("--count").has_value());
 }
 
 // ------------------------------------------------------------ // String arrays // ------------------------------------------------------------
@@ -130,7 +130,7 @@ TEST_F(ArgParsingTest, GetStringArrayReturnsParsedValues)
     EXPECT_EQ((*values)[2], "file3.txt");
 }
 
-TEST_F(ArgParsingTest, GetStringArrayReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetStringArrayReturnsNullOptForMissingArgument)
 {
     auto args = Parse({ "program" });
 

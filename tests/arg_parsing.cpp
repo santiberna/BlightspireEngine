@@ -19,7 +19,7 @@ TEST_F(ProgramArgsTest, GetProgramReturnsExecutableName)
     auto args = Parse({ "program" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetProgram(), "program");
+    EXPECT_EQ(args->GetProgramName(), "program");
 }
 
 // ------------------------------------------------------------ // Flags // ------------------------------------------------------------

@@ -37,7 +37,7 @@ struct ProgramArgs
     const bb::i32* GetInteger(std::string_view arg) const;
     const std::string* GetString(std::string_view arg) const;
     const std::vector<std::string>* GetStringArray(std::string_view arg) const;
-    std::string_view GetProgram() const;
+    std::string_view GetProgramName() const;
 
 private:
     std::string _executableName;

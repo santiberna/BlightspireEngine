@@ -140,7 +140,7 @@ std::optional<bb::ProgramArgs> bb::ProgramArgs::Parse(std::span<const std::strin
     return out;
 }
 
-std::string_view bb::ProgramArgs::GetProgram() const
+std::string_view bb::ProgramArgs::GetProgramName() const
 {
     return _executableName;
 }

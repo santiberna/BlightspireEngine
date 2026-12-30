@@ -155,29 +155,35 @@ bool bb::ProgramArgs::GetFlag(std::string_view arg) const
     return false;
 }
 
-const bb::i32* bb::ProgramArgs::GetInteger(std::string_view arg) const
+std::optional<bb::i32> bb::ProgramArgs::GetInteger(std::string_view arg) const
 {
     auto it = _argsMap.find(arg);
     if (it != _argsMap.end())
     {
-        return std::get_if<bb::i32>(&it->second);
+        auto* v = std::get_if<bb::i32>(&it->second);
+        return v ? std::optional<bb::i32>(*v) : std::nullopt;
     }
-    return nullptr;
+    return std::nullopt;
 }
 
-const std::string* bb::ProgramArgs::GetString(std::string_view arg) const
+std::optional<std::string_view> bb::ProgramArgs::GetString(std::string_view arg) const
 {
     auto strings = GetStringArray(arg);
-    return (strings && strings->size() == 1) ? &strings->front()
-                                             : nullptr;
+    bool correct_size = (strings && strings->size() == 1);
+    return correct_size ? std::optional<std::string_view>(strings->front()) : std::nullopt;
 }
 
-const std::vector<std::string>* bb::ProgramArgs::GetStringArray(std::string_view arg) const
+std::optional<std::span<const std::string>> bb::ProgramArgs::GetStringArray(std::string_view arg) const
 {
     auto it = _argsMap.find(arg);
     if (it != _argsMap.end())
     {
-        return std::get_if<std::vector<std::string>>(&it->second);
+        if (auto* v = std::get_if<std::vector<std::string>>(&it->second))
+        {
+            std::span<const std::string> span { v->begin(), v->end() };
+            return span;
+        }
+        return std::nullopt;
     }
-    return nullptr;
+    return std::nullopt;
 }

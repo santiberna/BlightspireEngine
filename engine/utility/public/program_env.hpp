@@ -30,13 +30,14 @@ using StringMap = std::unordered_map<std::string, T, StringHash, std::equal_to<>
 // Valid command line types: flags (monostate), integers, strings and arrays of strings
 struct ProgramArgs
 {
+    ProgramArgs() = default;
     static std::optional<ProgramArgs> Parse(int argc, const char* argv[]);
     static std::optional<ProgramArgs> Parse(std::span<const std::string_view> args);
 
     bool GetFlag(std::string_view arg) const;
-    const bb::i32* GetInteger(std::string_view arg) const;
-    const std::string* GetString(std::string_view arg) const;
-    const std::vector<std::string>* GetStringArray(std::string_view arg) const;
+    std::optional<bb::i32> GetInteger(std::string_view arg) const;
+    std::optional<std::string_view> GetString(std::string_view arg) const;
+    std::optional<std::span<const std::string>> GetStringArray(std::string_view arg) const;
     std::string_view GetProgramName() const;
 
 private:

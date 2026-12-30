@@ -2,7 +2,7 @@
 
 #include "program_env.hpp"
 
-class ProgramArgsTest : public ::testing::Test
+class ArgParsingTest : public ::testing::Test
 {
 protected:
     static std::optional<bb::ProgramArgs> Parse(std::initializer_list<std::string_view> arguments)
@@ -14,7 +14,7 @@ protected:
 
 // ------------------------------------------------------------ // Program name // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, GetProgramReturnsExecutableName)
+TEST_F(ArgParsingTest, GetProgramReturnsExecutableName)
 {
     auto args = Parse({ "program" });
 
@@ -24,7 +24,7 @@ TEST_F(ProgramArgsTest, GetProgramReturnsExecutableName)
 
 // ------------------------------------------------------------ // Flags // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, GetFlagReturnsTrueForExistingFlag)
+TEST_F(ArgParsingTest, GetFlagReturnsTrueForExistingFlag)
 {
     auto args = Parse({ "program", "--verbose" });
 
@@ -32,7 +32,7 @@ TEST_F(ProgramArgsTest, GetFlagReturnsTrueForExistingFlag)
     EXPECT_TRUE(args->GetFlag("--verbose"));
 }
 
-TEST_F(ProgramArgsTest, GetFlagReturnsFalseForMissingFlag)
+TEST_F(ArgParsingTest, GetFlagReturnsFalseForMissingFlag)
 {
     auto args = Parse({ "program", "--verbose" });
 
@@ -42,61 +42,61 @@ TEST_F(ProgramArgsTest, GetFlagReturnsFalseForMissingFlag)
 
 // ------------------------------------------------------------ // Integers // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, GetIntegerReturnsParsedInteger)
+TEST_F(ArgParsingTest, GetIntegerReturnsParsedInteger)
 {
     auto args = Parse({ "program", "--count", "42" });
 
     ASSERT_TRUE(args.has_value());
 
-    const auto* value = args->GetInteger("--count");
+    auto value = args->GetInteger("--count");
 
-    ASSERT_NE(value, nullptr);
+    ASSERT_TRUE(value.has_value());
     EXPECT_EQ(*value, 42);
 }
 
-TEST_F(ProgramArgsTest, GetIntegerReturnsNegativeInteger)
+TEST_F(ArgParsingTest, GetIntegerReturnsNegativeInteger)
 {
     auto args = Parse({ "program", "--count", "-42" });
 
     ASSERT_TRUE(args.has_value());
 
-    const auto* value = args->GetInteger("--count");
+    auto value = args->GetInteger("--count");
 
-    ASSERT_NE(value, nullptr);
+    ASSERT_TRUE(value.has_value());
     EXPECT_EQ(*value, -42);
 }
 
-TEST_F(ProgramArgsTest, GetIntegerReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetIntegerReturnsNullptrForMissingArgument)
 {
     auto args = Parse({ "program" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetInteger("--count"), nullptr);
+    EXPECT_FALSE(args->GetInteger("--count").has_value());
 }
 
-TEST_F(ProgramArgsTest, GetIntegerReturnsNullptrForWrongType)
+TEST_F(ArgParsingTest, GetIntegerReturnsNullptrForWrongType)
 {
     auto args = Parse({ "program", "--name", "John" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetInteger("--name"), nullptr);
+    EXPECT_FALSE(args->GetInteger("--name").has_value());
 }
 
 // ------------------------------------------------------------ // Strings // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, GetStringReturnsParsedString)
+TEST_F(ArgParsingTest, GetStringReturnsParsedString)
 {
     auto args = Parse({ "program", "--name", "John" });
 
     ASSERT_TRUE(args.has_value());
 
-    const auto* value = args->GetString("--name");
+    auto value = args->GetString("--name");
 
-    ASSERT_NE(value, nullptr);
+    ASSERT_TRUE(value.has_value());
     EXPECT_EQ(*value, "John");
 }
 
-TEST_F(ProgramArgsTest, GetStringReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetStringReturnsNullptrForMissingArgument)
 {
     auto args = Parse({ "program" });
 
@@ -104,7 +104,7 @@ TEST_F(ProgramArgsTest, GetStringReturnsNullptrForMissingArgument)
     EXPECT_EQ(args->GetString("--name"), nullptr);
 }
 
-TEST_F(ProgramArgsTest, GetStringReturnsNullptrForWrongType)
+TEST_F(ArgParsingTest, GetStringReturnsNullptrForWrongType)
 {
     auto args = Parse({ "program", "--count", "42" });
 
@@ -114,15 +114,15 @@ TEST_F(ProgramArgsTest, GetStringReturnsNullptrForWrongType)
 
 // ------------------------------------------------------------ // String arrays // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, GetStringArrayReturnsParsedValues)
+TEST_F(ArgParsingTest, GetStringArrayReturnsParsedValues)
 {
     auto args = Parse({ "program", "--files", "file1.txt", "file2.txt", "file3.txt" });
 
     ASSERT_TRUE(args.has_value());
 
-    const auto* values = args->GetStringArray("--files");
+    auto values = args->GetStringArray("--files");
 
-    ASSERT_NE(values, nullptr);
+    ASSERT_TRUE(values.has_value());
     ASSERT_EQ(values->size(), 3);
 
     EXPECT_EQ((*values)[0], "file1.txt");
@@ -130,28 +130,28 @@ TEST_F(ProgramArgsTest, GetStringArrayReturnsParsedValues)
     EXPECT_EQ((*values)[2], "file3.txt");
 }
 
-TEST_F(ProgramArgsTest, GetStringArrayReturnsNullptrForMissingArgument)
+TEST_F(ArgParsingTest, GetStringArrayReturnsNullptrForMissingArgument)
 {
     auto args = Parse({ "program" });
 
     ASSERT_TRUE(args.has_value());
-    EXPECT_EQ(args->GetStringArray("--files"), nullptr);
+    EXPECT_FALSE(args->GetStringArray("--files").has_value());
 }
 
-TEST_F(ProgramArgsTest, GetStringArrayReturnsSingleElementArray)
+TEST_F(ArgParsingTest, GetStringArrayReturnsSingleElementArray)
 {
     auto args = Parse({ "program", "--name", "John" });
     ASSERT_TRUE(args.has_value());
 
-    auto* val = args->GetStringArray("--name");
-    ASSERT_TRUE(val);
+    auto val = args->GetStringArray("--name");
+    ASSERT_TRUE(val.has_value());
 
     EXPECT_EQ(val->front(), "John");
 }
 
 // ------------------------------------------------------------ // Multiple arguments // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, ParsesMultipleDifferentArguments)
+TEST_F(ArgParsingTest, ParsesMultipleDifferentArguments)
 {
     auto args = Parse({ "program", "--verbose", "--count", "42", "--name", "John", "--files", "a.txt", "b.txt" });
 
@@ -159,16 +159,16 @@ TEST_F(ProgramArgsTest, ParsesMultipleDifferentArguments)
 
     EXPECT_TRUE(args->GetFlag("--verbose"));
 
-    const auto* count = args->GetInteger("--count");
-    ASSERT_NE(count, nullptr);
+    auto count = args->GetInteger("--count");
+    ASSERT_TRUE(count.has_value());
     EXPECT_EQ(*count, 42);
 
-    const auto* name = args->GetString("--name");
-    ASSERT_NE(name, nullptr);
+    auto name = args->GetString("--name");
+    ASSERT_TRUE(name.has_value());
     EXPECT_EQ(*name, "John");
 
-    const auto* files = args->GetStringArray("--files");
-    ASSERT_NE(files, nullptr);
+    auto files = args->GetStringArray("--files");
+    ASSERT_TRUE(files.has_value());
     ASSERT_EQ(files->size(), 2);
     EXPECT_EQ((*files)[0], "a.txt");
     EXPECT_EQ((*files)[1], "b.txt");
@@ -176,14 +176,14 @@ TEST_F(ProgramArgsTest, ParsesMultipleDifferentArguments)
 
 // ------------------------------------------------------------ // Argument lookup // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, ArgumentLookupDoesNotDependOnInsertionOrder)
+TEST_F(ArgParsingTest, ArgumentLookupDoesNotDependOnInsertionOrder)
 {
     auto args = Parse({ "program", "--first", "one", "--second", "two" });
 
     ASSERT_TRUE(args.has_value());
 
-    ASSERT_NE(args->GetString("--first"), nullptr);
-    ASSERT_NE(args->GetString("--second"), nullptr);
+    ASSERT_TRUE(args->GetString("--first").has_value());
+    ASSERT_TRUE(args->GetString("--second").has_value());
 
     EXPECT_EQ(*args->GetString("--first"), "one");
     EXPECT_EQ(*args->GetString("--second"), "two");
@@ -191,26 +191,26 @@ TEST_F(ProgramArgsTest, ArgumentLookupDoesNotDependOnInsertionOrder)
 
 // ------------------------------------------------------------ // Invalid input // ------------------------------------------------------------
 
-TEST_F(ProgramArgsTest, ParseRejectsEmptyArguments)
+TEST_F(ArgParsingTest, ParseRejectsEmptyArguments)
 {
     auto result = Parse({});
     EXPECT_FALSE(result.has_value());
 }
 
-TEST_F(ProgramArgsTest, ParseRejectsMissingExecutableName)
+TEST_F(ArgParsingTest, ParseRejectsMissingExecutableName)
 {
     auto args = Parse({});
     EXPECT_FALSE(args.has_value());
 }
 
-TEST_F(ProgramArgsTest, ParseRejectsArgumentWithoutPrefix)
+TEST_F(ArgParsingTest, ParseRejectsArgumentWithoutPrefix)
 {
     auto args = Parse({ "program", "verbose" });
     EXPECT_FALSE(args.has_value());
 }
 
 // ------------------------------------------------------------ // argc / argv overload // ------------------------------------------------------------
-TEST_F(ProgramArgsTest, ParsesArgvOverload)
+TEST_F(ArgParsingTest, ParsesArgvOverload)
 {
     const char* argv[] = { "program", "--verbose", "--count", "42" };
 
@@ -222,8 +222,8 @@ TEST_F(ProgramArgsTest, ParsesArgvOverload)
 
     EXPECT_TRUE(args->GetFlag("--verbose"));
 
-    const auto* count = args->GetInteger("--count");
+    auto count = args->GetInteger("--count");
 
-    ASSERT_NE(count, nullptr);
+    ASSERT_TRUE(count.has_value());
     EXPECT_EQ(*count, 42);
 }
